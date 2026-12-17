@@ -539,6 +539,130 @@ def main(argv=None, cancel=None):
 
 
 
+
+def ue4ss_gui_key(exe):
+    import configparser
+    path = Path(exe).parent/'ue4ss'/'UE4SS-settings.ini'
+    if not path.is_file():
+        raise ValueError('UE4SS nao encontrado na instalacao do jogo.')
+    config = configparser.ConfigParser(interpolation=None, strict=False,
+                                        inline_comment_prefixes=(';', '#'))
+    config.read(path, encoding='utf-8-sig')
+    if config.get('Debug','GuiConsoleEnabled',fallback='0').strip().lower() not in ('1','true','yes','on'):
+        raise ValueError('Ative GuiConsoleEnabled = 1 e GuiConsoleVisible = 1 em [Debug] do INI instalado e reinicie o jogo.')
+    key = config.get('Debug','ToggleGuiKey',fallback='O').strip().upper()
+    if not re.fullmatch(r'[A-Z0-9]',key):
+        raise ValueError(f'Atalho personalizado CTRL+{key}; abra a GUI manualmente.')
+    return key
+
+
+def open_ue4ss_window(exe):
+    """Focus a verified game/UE4SS window; send only its configured GUI toggle."""
+    if sys.platform != 'win32':
+        raise ValueError('Atalho de janela disponivel apenas no Windows.')
+    import ctypes as c
+    from ctypes import wintypes as w
+    exe = Path(exe).resolve(strict=True)
+    if exe.name.lower() not in ('hogwartslegacy.exe','hogwartslegacy-win64-shipping.exe'):
+        raise ValueError('Selecione o executavel real de Hogwarts Legacy.')
+    key = ue4ss_gui_key(exe)
+    user = c.WinDLL('user32', use_last_error=True)
+    kernel = c.WinDLL('kernel32', use_last_error=True)
+    kernel.OpenProcess.argtypes = [w.DWORD,w.BOOL,w.DWORD]
+    kernel.OpenProcess.restype = w.HANDLE
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+    kernel.QueryFullProcessImageNameW.argtypes = [w.HANDLE,w.DWORD,w.LPWSTR,c.POINTER(w.DWORD)]
+    kernel.QueryFullProcessImageNameW.restype = w.BOOL
+    user.GetWindowThreadProcessId.argtypes = [w.HWND,c.POINTER(w.DWORD)]
+    user.GetWindowThreadProcessId.restype = w.DWORD
+    user.IsWindowVisible.argtypes = [w.HWND]
+    user.IsIconic.argtypes = [w.HWND]
+    user.ShowWindow.argtypes = [w.HWND,c.c_int]
+    user.SetForegroundWindow.argtypes = [w.HWND]
+    user.GetForegroundWindow.restype = w.HWND
+    user.GetWindowTextW.argtypes = [w.HWND,w.LPWSTR,c.c_int]
+    user.GetClassNameW.argtypes = [w.HWND,w.LPWSTR,c.c_int]
+    user.GetAsyncKeyState.argtypes = [c.c_int]
+    user.GetAsyncKeyState.restype = c.c_short
+    callback_type = c.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
+    user.EnumWindows.argtypes = [callback_type,w.LPARAM]
+    target = os.path.normcase(str(exe))
+    paths = {}
+    matches = []
+
+    def process_matches(hwnd):
+        pid = w.DWORD()
+        user.GetWindowThreadProcessId(hwnd,c.byref(pid))
+        if not pid.value:
+            return False
+        if pid.value not in paths:
+            h = kernel.OpenProcess(0x1000,False,pid.value) # query only
+            paths[pid.value] = False
+            if h:
+                try:
+                    buf = c.create_unicode_buffer(32768)
+                    n = w.DWORD(len(buf))
+                    if kernel.QueryFullProcessImageNameW(h,0,buf,c.byref(n)):
+                        paths[pid.value] = os.path.normcase(os.path.realpath(buf.value)) == target
+                finally:
+                    kernel.CloseHandle(h)
+        return paths[pid.value]
+
+    @callback_type
+    def enumerate_window(hwnd, _):
+        if not user.IsWindowVisible(hwnd) or not process_matches(hwnd):
+            return True
+        title, cls = c.create_unicode_buffer(512), c.create_unicode_buffer(256)
+        user.GetWindowTextW(hwnd,title,len(title))
+        user.GetClassNameW(hwnd,cls,len(cls))
+        if 'ue4ss' in title.value.lower():
+            matches.append((0,hwnd))
+        elif cls.value == 'UnrealWindow' and title.value:
+            matches.append((1,hwnd))
+        return True
+
+    user.EnumWindows(enumerate_window,0)
+    if not matches:
+        raise ValueError('Janela do cliente nao encontrada. Abra o jogo e carregue o personagem.')
+    kind, hwnd = min(matches,key=lambda m:m[0])
+    if user.IsIconic(hwnd):
+        user.ShowWindow(hwnd,9)
+    user.SetForegroundWindow(hwnd)
+    if user.GetForegroundWindow() != hwnd:
+        raise ValueError(f'O Windows nao permitiu foco. Selecione o jogo e pressione CTRL+{key}.')
+    if kind == 0:
+        return 'Janela UE4SS em primeiro plano. Abra Dumpers > Generate SDK.'
+    # SendInput uses the full INPUT union (including mouse alignment).
+    class Mouse(c.Structure):
+        _fields_ = [('dx',w.LONG),('dy',w.LONG),('data',w.DWORD),('flags',w.DWORD),('time',w.DWORD),('extra',c.c_size_t)]
+    class Keyboard(c.Structure):
+        _fields_ = [('vk',w.WORD),('scan',w.WORD),('flags',w.DWORD),('time',w.DWORD),('extra',c.c_size_t)]
+    class Hardware(c.Structure):
+        _fields_ = [('msg',w.DWORD),('low',w.WORD),('high',w.WORD)]
+    class Payload(c.Union):
+        _fields_ = [('mouse',Mouse),('keyboard',Keyboard),('hardware',Hardware)]
+    class Input(c.Structure):
+        _fields_ = [('kind',w.DWORD),('data',Payload)]
+    user.SendInput.argtypes = [w.UINT,c.POINTER(Input),c.c_int]
+    user.SendInput.restype = w.UINT
+    vk = ord(key)
+    if any(user.GetAsyncKeyState(k) & 0x8000 for k in (0x11,0x10,0x12,vk,0x5B,0x5C)):
+        raise ValueError('Solte as teclas modificadoras e tente novamente.')
+    if user.GetForegroundWindow() != hwnd:
+        raise ValueError('Foco mudou; atalho nao enviado.')
+    def event(k, flags):
+        return Input(1,Payload(keyboard=Keyboard(k,0,flags,0,0)))
+    inputs = (Input*4)(event(0x11,0),event(vk,0),event(vk,2),event(0x11,2))
+    sent = user.SendInput(4,inputs,c.sizeof(Input))
+    if sent != 4:
+        # Release any possibly pressed keys only if focus remains on the target.
+        if sent and user.GetForegroundWindow() == hwnd:
+            release = (Input*2)(event(vk,2),event(0x11,2))
+            user.SendInput(2,release,c.sizeof(Input))
+        raise ValueError(f'Atalho nao confirmado pelo Windows; pressione CTRL+{key} manualmente.')
+    return f'CTRL+{key} enviado ao jogo. Confira a GUI e abra Dumpers > Generate SDK.'
+
+
 def launch_gui():
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
@@ -646,7 +770,19 @@ def launch_gui():
     meter = ttk.Progressbar(frame,maximum=100)
     meter.grid(row=9,column=0,columnspan=3,sticky='ew',pady=4)
     ttk.Label(frame,textvariable=readiness).grid(row=10,column=0,columnspan=3,sticky='w')
-    ttk.Label(frame,text='RAM acima; atividade da importacao abaixo. Ctrl+J / Ctrl+H no jogo; feche o jogo antes de importar.').grid(row=11,column=0,columnspan=3,sticky='w')
+    ttk.Label(frame,text='RAM acima; atividade da importacao abaixo. Ctrl+J / Ctrl+H no jogo; feche o jogo antes de importar.').grid(row=11,column=0,columnspan=2,sticky='w')
+    def open_generator():
+        if busy:
+            return
+        try:
+            msg = open_ue4ss_window(values[0].get())
+            append('\n[UE4SS] '+msg+'\n')
+            status.set('Confira a janela UE4SS')
+        except (OSError, ValueError) as e:
+            messagebox.showwarning('SDK Generator', str(e))
+    generator_button = ttk.Button(frame,text='Abrir UE4SS / SDK Generator',command=open_generator)
+    generator_button.grid(row=11,column=2,sticky='e',pady=4)
+    widgets.append(generator_button)
     activity = ttk.Progressbar(frame,mode='indeterminate')
     activity.grid(row=15,column=0,columnspan=3,sticky='ew',pady=5)
     logframe = ttk.Frame(frame)
@@ -773,6 +909,7 @@ def launch_gui():
         if not busy:
             ready = ready_to_import() if backend.get() == 'ue4ss' else True
             run_button.configure(state='normal' if ready else 'disabled')
+            generator_button.configure(state='normal' if backend.get() == 'ue4ss' and sys.platform == 'win32' else 'disabled')
         for _ in range(200):
             try:
                 kind,msg = events.get_nowait()

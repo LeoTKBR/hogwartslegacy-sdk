@@ -60,3 +60,23 @@ class Tests(unittest.TestCase):
             f.write_bytes(b'def')
             with self.assertRaises(ValueError):
                 v.verify(p)
+
+
+class GeneratorTests(unittest.TestCase):
+    def test_gui_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = pathlib.Path(tmp)
+            (p/'ue4ss').mkdir()
+            ini = p/'ue4ss/UE4SS-settings.ini'
+            ini.write_text('[Debug]\nGuiConsoleEnabled = 1\nToggleGuiKey = O\n')
+            self.assertEqual(u.ue4ss_gui_key(p/'HogwartsLegacy.exe'),'O')
+            ini.write_text('[Debug]\nGuiConsoleEnabled = 0\n')
+            with self.assertRaises(ValueError):
+                u.ue4ss_gui_key(p/'HogwartsLegacy.exe')
+    def test_custom_toggle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = pathlib.Path(tmp)
+            (p/'ue4ss').mkdir()
+            (p/'ue4ss/UE4SS-settings.ini').write_text('[Debug]\nGuiConsoleEnabled = 1\nToggleGuiKey = F12\n')
+            with self.assertRaises(ValueError):
+                u.ue4ss_gui_key(p/'HogwartsLegacy.exe')

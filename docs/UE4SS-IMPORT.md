@@ -11,3 +11,7 @@ Use a trusted official UE4SS release, following upstream installation instructio
 CLI: `py -3 .\update_sdk.py --help`. Use --backend ue4ss, --build, --game-exe, --repo, --dump-root, --out. For the old format use --backend legacy with the archived baseline. The old external executable is not distributed in the new tree and is not governed by Python resource limits.
 
 See https://docs.ue4ss.com/ for upstream usage. GUI and real game compatibility require local Windows validation.
+
+## Open the native SDK Generator from Python (Windows)
+
+Use **Abrir UE4SS / SDK Generator** while the game is running. Enable GuiConsoleEnabled and GuiConsoleVisible in the installed INI first and restart the game. The button verifies the selected executable path, focuses an existing visible UE4SS window if possible, or focuses the game and sends the configured Ctrl+key GUI toggle (default Ctrl+O). It does not verify that the toggle opened the UI, select the Dumpers tab or start a dump. If Windows blocks focus/input, use the shortcut manually. Click Dumpers > Generate SDK, wait for completion, then close the game and import. The importer detects the default UE4SS_SDK directory. No binaries or game settings are changed by this button. Windows live UI behavior requires local testing.
