@@ -20,3 +20,5 @@ jobs:
       - run: python tools/verify_snapshot.py SDK/2206568
       - run: python tools/runtime_test.py
       - run: sed -e 's/@SPEED_OFFSET@/428/g' -e 's/@CROUCH_OFFSET@/432/g' -e 's/@WRITE_ENABLED@/false/g' tools/runtime/TKSDKSmokeTest/main.lua | luac5.4 -p -
+      - run: python -m py_compile tools/sdk_validator.py
+      - run: sed -e 's/@OFFSETS@/{MaxWalkSpeed=428,MaxWalkSpeedCrouched=432,GravityScale=368,JumpZVelocity=376,MaxStepHeight=372}/g' -e 's/@BUILD@/2206568/g' -e 's/@HASH@/test/g' tools/runtime/TKSDKValidator/main.lua | luac5.4 -p -

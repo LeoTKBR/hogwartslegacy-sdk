@@ -23,10 +23,11 @@ Prerequisites: Windows x64 MSVC, CMake, Rust x86_64-pc-windows-msvc, and the mat
 
     cmake -S tools/native_validator -B build/native-validator -A x64 "-DUE4SS_INCLUDE_DIRS=C:/path/include;C:/path/dependency/include"
     cmake --build build/native-validator --config Release
+    .\build\native-validator\Release\tk_sdk_native_report.exe
     $env:TKSDK_NATIVE_LIB_DIR = (Resolve-Path build/native-validator/Release).Path
     cargo run --manifest-path tools/native_validator/rust/Cargo.toml --release --target x86_64-pc-windows-msvc
 
-The C++ probe uses the actual generated CharacterMovementComponent type, checks sizeof, alignof and five offsetof values at compile time. The Rust executable links the static C ABI probe, verifies scalar results and emits JSON on stdout. Save stdout separately as offline evidence. These are intentionally scoped probes, not a native UE4SS mod, live object access, general Unreal bindings, or a production FFI interface. Never use the generated offsets to access live memory based on this alone.
+The C++ probe uses the actual generated CharacterMovementComponent type, checks sizeof, alignof and five offsetof values at compile time. The native report executable emits JSON on stdout. The Rust executable links the static C ABI probe, verifies scalar results and emits JSON on stdout. Save each executable's stdout separately as offline evidence (for example, native-layout-offline.json and rust-ffi-offline.json). The runtime collector intentionally never promotes these to live ABI validation. These are intentionally scoped probes, not a native UE4SS mod, live object access, general Unreal bindings, or a production FFI interface. Never use the generated offsets to access live memory based on this alone.
 
 ## Coverage
 
