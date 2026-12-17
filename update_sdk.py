@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Stage a Hogwarts Legacy runtime SDK dump for review. Python 3.10+; no dependencies."""
 import argparse
 import datetime as dt
@@ -150,7 +150,7 @@ def main():
     ap.add_argument('--min-header-ratio', type=float, default=0.75, help='Reject suspiciously incomplete snapshots relative to baseline')
     a = ap.parse_args()
     exe, repo, raw, out = (p.resolve() for p in (a.game_exe,a.repo,a.dump_root,a.out))
-    if not exe.is_file() or exe.name.lower() != 'hogwartslegacy-win64-shipping.exe':
+    if not exe.is_file() or exe.name.lower() not in ('hogwartslegacy-win64-shipping.exe', 'hogwartslegacy.exe'):
         raise ValueError('Select the actual HogwartsLegacy-Win64-Shipping.exe')
     baseline = sorted((repo/'src').glob('*.h'))
     baseline = [p for p in baseline if HEADER.search(p.name)]
@@ -226,3 +226,4 @@ if __name__ == '__main__':
     except (OSError,ValueError,subprocess.CalledProcessError) as e:
         print(f'ERROR: {e}',file=sys.stderr)
         sys.exit(1)
+

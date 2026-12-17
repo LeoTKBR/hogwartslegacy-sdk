@@ -1,0 +1,42 @@
+[15:32:37] [INFO ] === UE Dumper ===
+[15:32:37] [WARN ] [!] Kernel driver not loaded — falling back to usermode reads.
+[15:32:37] [INFO ] [+] SoTGame.exe Found! ( PID 16600 )
+[15:32:37] [INFO ]     Reader mode : usermode (OpenProcess + ReadProcessMemory)
+[15:32:37] [INFO ] [+] Starting dump....
+[15:32:37] [INFO ] [config] Loaded 'HogwartsLegacy' from games.ini  (UE4.27)
+[15:32:43] [INFO ]   Game                : HogwartsLegacy.exe
+[15:32:43] [INFO ]   UE5 mode            : no
+[15:32:43] [WARN ]   Primary GObjects sig failed — running auto-scan (16 patterns)...
+[15:32:46] [INFO ]   Auto-found GObjects via: UE4-comp-E   4C 8B 0D ... 48 8B D1  [off=-4]
+[15:32:47] [INFO ]   GNames    found  @ section+0x095BC690
+[15:32:47] [INFO ]   Signatures saved to signatures.txt
+[15:32:47] [INFO ]   Auto-found sigs saved -> C:\Users\Leona\Documents\GitHub\hogwartslegacy-sdk\HogwartsLegacy_sigs.txt
+[15:32:47] [INFO ]   Running runtime offset discovery...
+[15:32:47] [INFO ]   [AutoOffsets] Collecting samples (400 max)...
+[15:32:47] [INFO ]   [AutoOffsets] Probing 400 objects x 0x80 bytes
+[15:32:47] [INFO ]   [AutoOffsets]   Index  0x7C  (0%)
+[15:32:47] [WARN ]   [AutoOffsets] Index confidence too low — aborting
+[15:32:47] [INFO ]   [AutoOffsets] Applying offsets (profile wins, autodetect fills gaps):
+[15:32:47] [INFO ]   Scanning for UE engine functions...
+[15:33:06] [INFO ]   [                       ProcessEvent]  RVA=0x3C5B4A0  (PE-A (SoT/UE4.26+))
+[15:33:06] [INFO ]   [                   StaticLoadObject]  RVA=0xF33910  (SLO-A (SoT/UE4 std))
+[15:33:06] [INFO ]   [                   StaticFindObject]  RVA=0x3A5D050  (SFO-B (UE4 init-guard))
+[15:33:06] [WARN ]   [               StaticFindObjectFast]  NOT FOUND
+[15:33:06] [WARN ]   [                         PostRender]  NOT FOUND
+[15:33:06] [WARN ]   [                         SpawnActor]  NOT FOUND
+[15:33:06] [INFO ]   [                 GetPlayerViewPoint]  RVA=0x1CA2C00  (GPVP-B (UE4 short, untrusted for SoT))
+[15:33:06] [WARN ]   [              GetActorEyesViewPoint]  NOT FOUND
+[15:33:06] [INFO ]   [           LineTraceSingleByChannel]  RVA=0x3DAA040  (LTSC-A (UE4.26+))
+[15:33:06] [INFO ]   [               SweepSingleByChannel]  RVA=0x17C1B30  (SSC-A (UE4.26+ generic fallback, ambiguous in SoT))
+[15:33:06] [INFO ]   [              OverlapMultiByChannel]  RVA=0x5642070  (OMC-D (from SigScanner))
+[15:33:06] [INFO ]   [                     GetTimeSeconds]  RVA=0x11165D0  (GTS-A (UE4 simple generic fallback, ambiguous))
+[15:33:06] [INFO ]   [                      DrawDebugLine]  RVA=0x21C67B0  (DDL-A (UE4.26+))
+[15:33:06] [WARN ]   [                    DrawDebugSphere]  NOT FOUND
+[15:33:06] [INFO ]   [                   SetActorLocation]  RVA=0x5170600  (SAL-D (from SigScanner))
+[15:33:06] [WARN ]   [                  GetActorTransform]  NOT FOUND
+[15:33:06] [WARN ]   [                    GameEngine_Tick]  NOT FOUND
+[15:33:06] [WARN ]   [              ProcessRemoteFunction]  NOT FOUND
+[15:33:06] [WARN ]   [    CallFunctionByNameWithArguments]  NOT FOUND
+[15:33:06] [INFO ]   Functions found: 10/19
+[15:33:06] [INFO ] 
+[15:34:21] [INFO ]   Total names : 359931
