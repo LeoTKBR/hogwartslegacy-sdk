@@ -139,9 +139,110 @@ def write_json(p, value):
     p.write_text(json.dumps(value,indent=2,ensure_ascii=True)+'\n', encoding='utf-8')
 
 
+
+def import_ue4ss(a, exe, repo, raw, out):
+    """Archive UE4SS outputs as native-format artifacts, never fake legacy names."""
+    if a.dumper:
+        raise ValueError('--dumper is only supported with --backend legacy')
+    if not raw.is_dir():
+        raise ValueError(f'UE4SS dump folder not found: {raw}')
+    obj = raw / 'UE4SS_ObjectDump.txt'
+    cxx = raw / 'CXXHeaderDump'
+    if not obj.is_file() or obj.stat().st_size == 0:
+        raise ValueError('Missing/empty UE4SS_ObjectDump.txt; use Ctrl+J in game')
+    headers = sorted(p for p in cxx.rglob('*.hpp') if p.is_file())
+    if not headers or not any(p.name.lower() == 'engine.hpp' for p in headers):
+        raise ValueError('Missing CXXHeaderDump/Engine.hpp; use Ctrl+H and let the dump finish')
+    if any(p.stat().st_size == 0 for p in headers):
+        raise ValueError('Empty CXX header detected; check UE4SS.log')
+    jmaps = sorted(p for p in raw.glob('*.jmap') if p.is_file())
+    if len(jmaps) > 1:
+        raise ValueError('Multiple .jmap files found; archive old dumps first')
+    if jmaps and not jmaps[0].stat().st_size:
+        raise ValueError('Empty .jmap file')
+    sdk = a.sdk_dir.resolve() if a.sdk_dir else exe.parent / 'UE4SS_SDK'
+    if a.sdk_dir and not sdk.is_dir():
+        raise ValueError(f'Explicit SDK directory not found: {sdk}')
+    sdk_files = sorted(p for p in sdk.rglob('*') if p.is_file()) if sdk.is_dir() else []
+    if sdk_files and (out == sdk or out.is_relative_to(sdk) or sdk.is_relative_to(out)):
+        raise ValueError('Keep output separate from UE4SS_SDK')
+    if sdk_files and not any(p.suffix.lower() in ('.h', '.hpp') for p in sdk_files):
+        raise ValueError('UE4SS_SDK contains no headers')
+    inputs = [obj, *headers, *jmaps, *sdk_files]
+    before = {p: (p.stat().st_size, p.stat().st_mtime_ns) for p in inputs}
+    if any(p.is_symlink() for p in inputs):
+        raise ValueError('Unexpected symlink in dump')
+    # Validate a sample against the documented UE4SS ObjectDumper format.
+    sample = []
+    with obj.open('r', encoding='utf-8-sig', errors='replace') as f:
+        for _, line in zip(range(2000), f):
+            if re.match(r'^\s*\[[0-9A-Fa-f]+\]\s+\S+\s+\S+', line):
+                sample.append(line)
+    if not sample:
+        raise ValueError('Object dump does not contain recognizable UE4SS records')
+    print('Fingerprinting client and staging UE4SS artifacts...', flush=True)
+    game_hash = sha(exe)
+    out.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    target = out / f'{stamp}-{game_hash[:12]}-ue4ss'
+    with tempfile.TemporaryDirectory(prefix='.staging-', dir=out) as tmp:
+        stage = Path(tmp) / 'snapshot'
+        stage.mkdir()
+        native = stage / 'ue4ss'
+        native.mkdir()
+        for p in headers:
+            dest = native / 'CXXHeaderDump' / p.relative_to(cxx)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, dest)
+        for p in jmaps:
+            shutil.copyfile(p, native / p.name)
+        for p in sdk_files:
+            dest = native / 'UE4SS_SDK' / p.relative_to(sdk)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, dest)
+        # Keep native object syntax and separate chunks from legacy ObjectsDump files.
+        parts = native / 'ObjectDump'
+        parts.mkdir()
+        count = split_objects([obj], parts, a.chunk_mib*MIB)
+        for p in parts.glob('ObjectsDump_*.txt'):
+            p.rename(p.with_name(p.name.replace('ObjectsDump_', 'UE4SS_ObjectDump_')))
+        if sha(exe) != game_hash or any(
+            (p.stat().st_size, p.stat().st_mtime_ns) != before[p] for p in inputs
+        ):
+            raise ValueError('Client or dump changed during import; finish dumping and retry')
+        files = {p.relative_to(stage).as_posix(): {'sha256': sha(p), 'bytes': p.stat().st_size}
+                 for p in sorted(native.rglob('*')) if p.is_file()}
+        previous = None
+        if a.previous:
+            old = json.loads((a.previous.resolve() / 'manifest.json').read_text(encoding='utf-8'))
+            if old.get('backend') != 'ue4ss':
+                raise ValueError('--previous must be a UE4SS snapshot')
+            previous = delta(old['files'], files)
+        write_json(stage / 'comparison.json', {
+            'backend': 'ue4ss', 'previous_native_snapshot': previous,
+            'legacy_comparison': 'not comparable automatically: different header and object formats',
+            'validation': 'File/format checks only; no runtime or ABI validation'
+        })
+        write_json(stage / 'manifest.json', {
+            'schema_version': 2, 'backend': 'ue4ss', 'created_utc': stamp,
+            'game_exe': exe.name, 'game_sha256': game_hash, 'game_size': exe.stat().st_size,
+            'provenance': 'manual_import_unverified_build', 'runtime_validated': False,
+            'legacy_compatible': False, 'names_dump_available': False,
+            'header_count': len(headers), 'object_chunks': count,
+            'jmap_available': bool(jmaps), 'native_sdk_available': bool(sdk_files),
+            'files': files
+        })
+        stage.rename(target)
+    print(f'Staged UE4SS snapshot: {target}\nHeaders: {len(headers)}; object chunks: {count}')
+    print('No legacy files replaced. Native layouts and build provenance require verification.')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--game-exe', required=True, type=Path, help='Exact installed HogwartsLegacy-Win64-Shipping.exe')
+    ap.add_argument('--backend', choices=('legacy','ue4ss'), default='legacy')
+    ap.add_argument('--sdk-dir', type=Path, help='Optional UE4SS_SDK directory')
+    ap.add_argument('--previous', type=Path, help='Optional previous UE4SS snapshot for file comparison')
+    ap.add_argument('--game-exe', required=True, type=Path, help='Exact installed Hogwarts Legacy client executable')
     ap.add_argument('--repo', required=True, type=Path, help='Existing local SDK checkout (read-only baseline)')
     ap.add_argument('--dump-root', required=True, type=Path, help='Directory containing one fresh dump; with --dumper, its actual output parent')
     ap.add_argument('--dumper', type=Path, help='Optional trusted Windows user-mode dumper executable; game must already be running')
@@ -150,8 +251,16 @@ def main():
     ap.add_argument('--min-header-ratio', type=float, default=0.75, help='Reject suspiciously incomplete snapshots relative to baseline')
     a = ap.parse_args()
     exe, repo, raw, out = (p.resolve() for p in (a.game_exe,a.repo,a.dump_root,a.out))
-    if not exe.is_file() or exe.name.lower() != 'hogwartslegacy-win64-shipping.exe':
-        raise ValueError('Select the actual HogwartsLegacy-Win64-Shipping.exe')
+    if not exe.is_file() or exe.name.lower() not in ('hogwartslegacy-win64-shipping.exe', 'hogwartslegacy.exe'):
+        raise ValueError('Select the actual HogwartsLegacy.exe or HogwartsLegacy-Win64-Shipping.exe')
+    if a.backend == 'ue4ss':
+        if not repo.is_dir() or not 1 <= a.chunk_mib <= 90:
+            raise ValueError('Invalid repository or chunk size')
+        if out == raw or out.is_relative_to(raw) or raw.is_relative_to(out) or out == repo or out.is_relative_to(repo) or repo.is_relative_to(out):
+            raise ValueError('Choose output outside repository and dump directory')
+        return import_ue4ss(a, exe, repo, raw, out)
+    if a.sdk_dir or a.previous:
+        raise ValueError('--sdk-dir and --previous require --backend ue4ss')
     baseline = sorted((repo/'src').glob('*.h'))
     baseline = [p for p in baseline if HEADER.search(p.name)]
     if not baseline or not (repo/'NamesDump.txt').is_file():
@@ -226,3 +335,4 @@ if __name__ == '__main__':
     except (OSError,ValueError,subprocess.CalledProcessError) as e:
         print(f'ERROR: {e}',file=sys.stderr)
         sys.exit(1)
+
