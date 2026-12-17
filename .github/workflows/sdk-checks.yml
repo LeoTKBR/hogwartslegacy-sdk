@@ -14,6 +14,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools lua5.4
       - run: python -m unittest discover -s tests -v
-      - run: python -m py_compile update_sdk.py tools/updater/update_sdk.py tools/verify_snapshot.py
+      - run: python -m py_compile update_sdk.py tools/updater/update_sdk.py tools/verify_snapshot.py tools/runtime_test.py tools/updater/desktop.py
       - run: python tools/verify_snapshot.py SDK/2206568
+      - run: python tools/runtime_test.py
+      - run: sed -e 's/@SPEED_OFFSET@/428/g' -e 's/@CROUCH_OFFSET@/432/g' -e 's/@WRITE_ENABLED@/false/g' tools/runtime/TKSDKSmokeTest/main.lua | luac5.4 -p -

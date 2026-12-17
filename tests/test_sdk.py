@@ -121,3 +121,35 @@ class DesktopTests(unittest.TestCase):
             self.assertFalse(d.import_ready(d.diagnostics(paths,'ue4ss','bad'),'ue4ss'))
             paths[-1]=str(repo/'output')
             self.assertFalse(d.import_ready(d.diagnostics(paths,'ue4ss',''),'ue4ss'))
+
+
+class ArchiveAndRuntimeTests(unittest.TestCase):
+    def test_archive_manifest_stream(self):
+        import hashlib,json,tarfile,shutil
+        if not shutil.which('bsdtar') and not shutil.which('tar.exe'):
+            self.skipTest('libarchive tool unavailable')
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            (p/'ue4ss').mkdir()
+            f=p/'sample.jmap'
+            f.write_bytes(b'{"test":true}')
+            entry={'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
+            # Synthetic tar container exercises stream and manifest checks. Real RAR is tested by CI snapshot.
+            archive=p/'ue4ss/sample.rar'
+            with tarfile.open(archive,'w') as t:
+                t.add(f,arcname='sample.jmap')
+            (p/'manifest.json').write_text(json.dumps({'backend':'ue4ss','files':{'ue4ss/sample.jmap':entry}}))
+            self.assertEqual(v.verify(p),1)
+            with tempfile.TemporaryDirectory() as dest:
+                self.assertEqual(v.extract_jmap(p,dest).read_bytes(),f.read_bytes())
+            f.write_bytes(b'bad')
+            with tarfile.open(archive,'w') as t:
+                t.add(f,arcname='sample.jmap')
+            with self.assertRaises(ValueError): v.verify(p)
+
+    def test_runtime_static_crosscheck(self):
+        rt=load('runtime_test', ROOT/'tools/runtime_test.py')
+        m,fields,size=rt.inspect(ROOT/'SDK/2206568')
+        self.assertEqual(fields['MaxWalkSpeed'],(0x1AC,4))
+        self.assertEqual(fields['MaxWalkSpeedCrouched'],(0x1B0,4))
+        self.assertEqual(size,0xB30)

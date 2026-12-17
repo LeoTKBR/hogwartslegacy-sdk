@@ -10,11 +10,11 @@ Versioned reflection snapshots for local Hogwarts Legacy mod development and the
 | --- | --- |
 | Game build | **2206568** (reported by the maintainer) |
 | Extraction | UE4SS 4.0.0, Windows / Epic Games |
-| Headers | 2,836 CXX .hpp files |
+| Headers | 2,849 CXX .hpp files |
 | Object dump | 3 text chunks |
 | Executable SHA-256 | `c810361c0683eb8214e891aa582406aed8d1fe5a5fa1780063f04b431d83c9b1` |
 | Runtime / ABI verification | Not completed |
-| JMAP / native generated SDK | Not included |
+| JMAP / native generated SDK | Included; JMAP stored as RAR |
 
 Browse [SDK/2206568](SDK/2206568). The original manifest is retained; the build label is supplied by the maintainer, not independently derived from the executable. The native header format is not a drop-in replacement for the legacy SDK.
 
@@ -53,3 +53,7 @@ The legacy data remains available for comparison, not ABI guarantees. Existing c
 ### Desktop experience
 
 The updater now has Overview, Import, Validation, Activity and Settings tabs, instant PT-BR / EN-US switching, dark/light themes and contextual hover/focus tooltips. Overview checks file presence; Validation checks the snapshot manifest using SHA-256 and size. Use Open UE4SS / SDK Generator to reach the native UI, then generate the dumps manually. The importer does not perform runtime/ABI validation or generate dumps itself.
+
+### Compressed JMAP and local runtime smoke test
+
+The original manifest remains authoritative. The verifier streams the single JMAP member from its sibling RAR via libarchive (`tar.exe` on Windows, `bsdtar` on Linux), checks decompressed size and SHA-256, and does not unpack by default. Use `--extract-jmap-to` to materialize a verified JMAP outside the snapshot. Run `py -3 .\tools\runtime_test.py` for static CXX/native agreement, and see [local smoke test](docs/RUNTIME-TEST.md) for optional in-game testing. Runtime/ABI validation remains pending.

@@ -10,11 +10,11 @@ Snapshots versionados de reflection para desenvolvimento local de mods do Hogwar
 | --- | --- |
 | Build do jogo | **2206568** (informada pelo mantenedor) |
 | Extração | UE4SS 4.0.0, Windows / Epic Games |
-| Headers | 2.836 arquivos CXX .hpp |
+| Headers | 2.849 arquivos CXX .hpp |
 | Object Dump | 3 partes de texto |
 | SHA-256 do executável | `c810361c0683eb8214e891aa582406aed8d1fe5a5fa1780063f04b431d83c9b1` |
 | Validação em runtime / ABI | Pendente |
-| JMAP / SDK nativo gerado | Não incluídos |
+| JMAP / SDK nativo gerado | Incluídos; JMAP armazenado em RAR |
 
 Consulte [SDK/2206568](SDK/2206568). O manifesto original foi preservado; a build foi informada pelo mantenedor e não foi determinada de forma independente pelo hash. O formato nativo não substitui diretamente o SDK legado.
 
@@ -53,3 +53,7 @@ O SDK legado permanece disponível para comparação. Consumidores antigos preci
 ### Interface desktop
 
 O updater possui abas Visão geral, Importação, Validação, Atividade e Configurações, troca imediata PT-BR / EN-US, temas claro/escuro e dicas contextuais por hover ou foco. O diagnóstico confirma presença de arquivos; a validação compara SHA-256 e tamanho com o manifesto. Use Abrir UE4SS / SDK Generator para acessar a interface nativa e gerar os dumps manualmente. O importador não realiza validação de runtime/ABI nem gera os dumps sozinho.
+
+### JMAP compactado e teste local em runtime
+
+O manifesto original permanece como referência. O verificador lê o único JMAP dentro do RAR via libarchive (`tar.exe` no Windows, `bsdtar` no Linux), compara tamanho e SHA-256 descompactados e não extrai por padrão. Use `--extract-jmap-to` para materializar o JMAP validado fora do snapshot. Execute `py -3 .\tools\runtime_test.py` para a comparação estática CXX/nativa e consulte o [teste local](docs/RUNTIME-TEST.md). A validação de runtime/ABI continua pendente.

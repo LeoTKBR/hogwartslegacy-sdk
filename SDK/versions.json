@@ -7,7 +7,11 @@
       "backend": "ue4ss",
       "build_source": "maintainer_reported",
       "game_sha256": "c810361c0683eb8214e891aa582406aed8d1fe5a5fa1780063f04b431d83c9b1",
-      "runtime_validated": false
+      "runtime_validated": false,
+      "header_count": 2849,
+      "native_sdk_available": true,
+      "jmap_available": true,
+      "jmap_storage": "rar"
     },
     {
       "build": null,

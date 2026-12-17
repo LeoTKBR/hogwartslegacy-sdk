@@ -19,3 +19,5 @@ Use **Abrir UE4SS / SDK Generator** while the game is running. Enable GuiConsole
 ## Bilingual desktop
 
 Overview shows file-presence checks and the workflow; Import holds paths and build; Validation verifies a selected native snapshot; Activity offers copy, clear and save log; Settings contains profiles and advanced limits. Language and theme can be switched immediately; hover or focus a field/button to see its contextual help. Backend logs remain in their original language. Validation uses the resource guard and supports cooperative cancellation. No in-game extraction automation is added by this UI change.
+
+For compressed published JMAP files and the optional local reflection smoke test, see [RUNTIME-TEST.md](RUNTIME-TEST.md).
