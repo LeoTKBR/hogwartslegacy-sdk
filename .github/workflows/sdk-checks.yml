@@ -37,6 +37,7 @@ jobs:
           cmake --build build/native-bridge
           ctest --test-dir build/native-bridge --output-on-failure
           TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo test --manifest-path tools/native_bridge/rust/Cargo.toml
+          TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo run --quiet --manifest-path tools/native_bridge/rust/Cargo.toml --bin read_capture -- tools/native_bridge/rust/tests/fixtures/reported-phase4.log
       - name: Build and test Windows C++ and Rust
         if: runner.os == 'Windows'
         shell: pwsh
@@ -49,3 +50,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:TK_BRIDGE_LIB_DIR = (Resolve-Path build/native-bridge/Release).Path
           cargo test --manifest-path tools/native_bridge/rust/Cargo.toml --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo run --quiet --manifest-path tools/native_bridge/rust/Cargo.toml --target x86_64-pc-windows-msvc --bin read_capture -- tools/native_bridge/rust/tests/fixtures/reported-phase4.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
