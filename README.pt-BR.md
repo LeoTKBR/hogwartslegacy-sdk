@@ -57,3 +57,7 @@ O updater possui abas Visão geral, Importação, Validação, Atividade e Confi
 ### JMAP compactado e teste local em runtime
 
 O manifesto original permanece como referência. O verificador lê o único JMAP dentro do RAR via libarchive (`tar.exe` no Windows, `bsdtar` no Linux), compara tamanho e SHA-256 descompactados e não extrai por padrão. Use `--extract-jmap-to` para materializar o JMAP validado fora do snapshot. Execute `py -3 .\tools\runtime_test.py` para a comparação estática CXX/nativa e consulte o [teste local](docs/RUNTIME-TEST.md). A validação de runtime/ABI continua pendente.
+
+### Validação expandida (experimental)
+
+O mantenedor relatou sucesso no smoke test local de dois offsets, escrita temporária e restauração. A validação completa da ABI continua pendente. Consulte o [TKSDKValidator](docs/SDK-VALIDATOR.md) para testes somente leitura, relatórios JSON e probes C++/Rust offline. Os novos testes ainda exigem execução local.

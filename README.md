@@ -57,3 +57,7 @@ The updater now has Overview, Import, Validation, Activity and Settings tabs, in
 ### Compressed JMAP and local runtime smoke test
 
 The original manifest remains authoritative. The verifier streams the single JMAP member from its sibling RAR via libarchive (`tar.exe` on Windows, `bsdtar` on Linux), checks decompressed size and SHA-256, and does not unpack by default. Use `--extract-jmap-to` to materialize a verified JMAP outside the snapshot. Run `py -3 .\tools\runtime_test.py` for static CXX/native agreement, and see [local smoke test](docs/RUNTIME-TEST.md) for optional in-game testing. Runtime/ABI validation remains pending.
+
+### Expanded validation (experimental)
+
+The maintainer reported a successful local two-offset smoke test, reversible write and restoration. Full ABI validation remains pending. See [TKSDKValidator](docs/SDK-VALIDATOR.md) for read-only tests, JSON reports and offline C++/Rust probes. The new tests still require local execution.
