@@ -17,11 +17,14 @@ CASES = ("character", "uobject", "uclass", "inheritance", *MOVEMENT,
 PENDING = {"attributes", "ftransform", "tarray", "tmap", "tset"}
 PHASE2_CASES = (*CASES, "max_health", "ufunction_params", "uobject_reacquire")
 PHASE2_PENDING = {"max_health"}
+PHASE3_CASES = (*PHASE2_CASES, "movement_vectors", "world_identity", "focus_consistency", "event_hook")
+PHASE3_PENDING = {"max_health"}
 FIXTURES = {
     "Phoenix/Biped_Character.hpp": ("float GetHealth()",),
     "Phoenix/Biped_Player.hpp": ("float GetFocus()", "float GetMaxFocus()", "float GetFocusPercent()", "TMap<FName, float> FocusMap", "float HealthIncreasePerLevel"),
-    "Engine/Actor.hpp": ("FTransform GetTransform()", "float GetDistanceTo(AActor* OtherActor)", "TArray<UActorComponent*> BlueprintCreatedComponents"),
-    "Engine/World.hpp": ("TSet<UActorComponent*> ComponentsThatNeedPreEndOfFrameSync",),
+    "Engine/Actor.hpp": ("FTransform GetTransform()", "float GetDistanceTo(AActor* OtherActor)", "FVector GetVelocity()", "FVector GetActorForwardVector()", "TArray<UActorComponent*> BlueprintCreatedComponents"),
+    "Engine/World.hpp": ("TSet<UActorComponent*> ComponentsThatNeedPreEndOfFrameSync", "ULevel* PersistentLevel"),
+    "Engine/CharacterMovementComponent.hpp": ("FVector GetCurrentAcceleration()",),
     "CoreUObject/Transform.hpp": ("FQuat Rotation", "FVector Translation", "FVector Scale3D"),
 }
 def verify_fixtures(snapshot, manifest):
@@ -121,7 +124,7 @@ def parse_log(lines, build, digest, fields):
                 current["errors"].append("Malformed or late case")
                 continue
             _, run, name, status, detail = parts
-            if run != current["header"][-1] or name not in PHASE2_CASES or name in current["cases"] or status not in ("PASS", "FAIL", "SKIP"):
+            if run != current["header"][-1] or name not in PHASE3_CASES or name in current["cases"] or status not in ("PASS", "FAIL", "SKIP"):
                 current["errors"].append("Unexpected or duplicate case: "+name)
             else:
                 current["cases"][name] = {"status": status, "detail": detail}
@@ -132,11 +135,11 @@ def parse_log(lines, build, digest, fields):
     if not current or not current["complete"]:
         raise ValueError("No complete latest validation run")
     h = current["header"]
-    phase = 1 if len(h) == 4 else 2 if len(h) == 5 and h[3] == "phase2" else 0
+    phase = 1 if len(h) == 4 else {"phase2":2, "phase3":3}.get(h[3],0) if len(h) == 5 else 0
     if not phase or h[1:3] != [build, digest] or not re.fullmatch(r"[0-9]+-[0-9]+", h[-1]):
         raise ValueError("Report snapshot identity mismatch")
-    expected_cases = CASES if phase == 1 else PHASE2_CASES
-    pending = PENDING if phase == 1 else PHASE2_PENDING
+    expected_cases = {1:CASES,2:PHASE2_CASES,3:PHASE3_CASES}[phase]
+    pending = {1:PENDING,2:PHASE2_PENDING,3:PHASE3_PENDING}[phase]
     if current["errors"] or set(current["cases"]) != set(expected_cases):
         raise ValueError("Incomplete or malformed report: "+str(current["errors"]))
     for name, row in current["cases"].items():
@@ -154,9 +157,9 @@ def reports(report, dest):
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=False)
     groups = {
-        "reflection-report.json": ("character","uobject","uclass","inheritance","uobject_reacquire"),
-        "properties-report.json": (*MOVEMENT,"location","rotation","scale","camera_fov","attributes","ftransform","tarray","tmap","tset","max_health"),
-        "functions-report.json": ("ufunction","ufunction_params"),
+        "reflection-report.json": ("character","uobject","uclass","inheritance","uobject_reacquire","world_identity"),
+        "properties-report.json": (*MOVEMENT,"location","rotation","scale","camera_fov","attributes","ftransform","tarray","tmap","tset","max_health","movement_vectors","focus_consistency"),
+        "functions-report.json": ("ufunction","ufunction_params","event_hook"),
     }
     metadata = {k:v for k,v in report.items() if k != "cases"}
     def save(name, body):
@@ -184,7 +187,7 @@ def main():
             if not args.game_exe or args.output:
                 ap.error("--install requires --game-exe and does not accept --output")
             print("Installed",install(args.game_exe,build,digest,fields))
-            print("Load a local save and press Ctrl+Alt+F9. Read-only; no multiplayer.")
+            print("Local save: Ctrl+Alt+F9 validation; Ctrl+Alt+F11 bounded monitor. Read-only; no multiplayer.")
         else:
             if args.game_exe:
                 ap.error("--game-exe is only for installation")

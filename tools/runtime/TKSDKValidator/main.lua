@@ -3,6 +3,8 @@ local helpers = require("UEHelpers")
 local offsets = @OFFSETS@
 local build, hash = "@BUILD@", "@HASH@"
 local sequence, busy = 0, false
+local monitor = nil
+local hookDirty = false
 local function log(s) print("[TKSDKValidator] "..s.."\n") end
 local function valid(o) return o ~= nil and o:IsValid() end
 local function finite(n) return type(n)=="number" and n==n and math.abs(n)<math.huge end
@@ -17,7 +19,7 @@ end
 local function run()
     sequence=sequence+1
     local id=tostring(os.time()).."-"..tostring(sequence)
-    log("BEGIN|"..build.."|"..hash.."|phase2|"..id)
+    log("BEGIN|"..build.."|"..hash.."|phase3|"..id)
     local function emit(name,status,detail)
         local safe=tostring(detail):gsub("[%c|]"," "):sub(1,500)
         log("CASE|"..id.."|"..name.."|"..status.."|"..safe)
@@ -206,6 +208,58 @@ local function run()
         assert(valid(p:GetWorld()),"Invalid current world")
         return "Same callback reacquisition and world valid; destruction/invalidation not tested"
     end)
+    check("movement_vectors",function()
+        local p=pawn()
+        local v=p:GetVelocity()
+        local a=movement():GetCurrentAcceleration()
+        local f=p:GetActorForwardVector()
+        local vd=vector(v,{"X","Y","Z"})
+        local ad=vector(a,{"X","Y","Z"})
+        local fd=vector(f,{"X","Y","Z"})
+        close(f.X^2+f.Y^2+f.Z^2,1,0.01)
+        return "velocity "..vd.." acceleration "..ad.." forward "..fd
+    end)
+    check("world_identity",function()
+        local w=pawn():GetWorld()
+        assert(valid(w) and valid(w.PersistentLevel),"No valid world/level")
+        return w:GetFullName().." level="..w.PersistentLevel:GetFullName()
+    end)
+    check("focus_consistency",function()
+        local p=pawn()
+        local value,max,ratio=p:GetFocus(),p:GetMaxFocus(),p:GetFocusPercent()
+        assert(finite(value) and finite(max) and finite(ratio) and max>=0,"Invalid focus")
+        if max==0 then return "MaxFocus zero; ratio not testable",true end
+        close(value/max,ratio,0.001)
+        return "Focus/MaxFocus agrees with GetFocusPercent"
+    end)
+    check("event_hook",function()
+        if hookDirty then return "Previous hook cleanup failed; restart game",true end
+        if type(RegisterHook)~="function" or type(UnregisterHook)~="function" then
+            return "Hook API unavailable",true
+        end
+        local p=pawn()
+        local addr=p:GetAddress()
+        local path="/Script/Engine.Actor:GetDistanceTo"
+        if not valid(StaticFindObject(path)) then return "UFunction not loaded",true end
+        local hits=0
+        local enabled=true
+        local pre,post=RegisterHook(path,function(ctx)
+            -- No return override and no retained Unreal object.
+            if not enabled then return end
+            local ok,match=pcall(function()
+                local self=ctx:get()
+                return valid(self) and self:GetAddress()==addr
+            end)
+            if ok and match then hits=hits+1 end
+        end)
+        local ok,err=pcall(function() close(p:GetDistanceTo(p),0,0.01) end)
+        enabled=false
+        local removed,why=pcall(UnregisterHook,path,pre,post)
+        if not removed then hookDirty=true; error("Hook cleanup failed; restart game: "..tostring(why)) end
+        assert(ok,err)
+        assert(hits>0,"Hook did not observe the controlled call")
+        return "GetDistanceTo controlled pre-hook hits="..hits.." unregistered"
+    end)
     log("END|"..id)
 end
 local keys={ModifierKey.CONTROL,ModifierKey.ALT}
@@ -214,7 +268,7 @@ if IsKeyBindRegistered and IsKeyBindRegistered(Key.F9,keys) then
 else
     RegisterKeyBind(Key.F9,keys,function()
         ExecuteInGameThread(function()
-            if busy then return end
+            if busy or monitor then log("Validator busy"); return end
             busy=true
             local ok,err=pcall(run)
             busy=false
@@ -222,4 +276,99 @@ else
         end)
     end)
     log("Loaded; Ctrl+Alt+F9. Read-only local single-player validation.")
+end
+
+
+-- Bounded monitor: no Unreal references survive callbacks. Samples only; not
+-- authoritative lifecycle notifications. A name disappearing is not proof of destruction.
+local SAMPLE_COUNT, INTERVAL, SCAN_CAP = 20, 500, 32
+local function monitorLog(s) print("[TKSDKMonitor] "..s.."\n") end
+local function clean(s) return tostring(s):gsub("[%c|]"," "):sub(1,300) end
+local function finish(m,status,detail)
+    if monitor~=m then return end
+    monitor=nil
+    monitorLog("END|"..m.id.."|"..status.."|"..m.samples.."|"..clean(detail))
+end
+local function readPawn()
+    local pc=helpers:GetPlayerController()
+    assert(valid(pc) and pc:IsLocalController(),"No local controller")
+    local p=pc.Pawn
+    assert(valid(p),"No possessed pawn")
+    local w=p:GetWorld()
+    assert(valid(w) and valid(w.PersistentLevel),"No valid world")
+    return p,w
+end
+local function scan(p,w,m)
+    if type(FindObjects)~="function" then return "SKIP",0,0,0,"FindObjects unavailable" end
+    local found=FindObjects(SCAN_CAP,"Biped_Character",nil,0,0,false)
+    if not found then return "SKIP",0,0,0,"No sample returned" end
+    local set,n,examined={},0,0
+    local origin=p:K2_GetActorLocation()
+    for _,obj in ipairs(found) do
+        examined=examined+1
+        if examined>SCAN_CAP then break end
+        if valid(obj) and obj:GetAddress()~=p:GetAddress() then
+            local name=obj:GetFullName()
+            if not name:find("Default__",1,true) then
+                local ow=obj:GetWorld()
+                if valid(ow) and ow:GetAddress()==w:GetAddress() then
+                    local pos=obj:K2_GetActorLocation()
+                    if finite(pos.X) and finite(pos.Y) and finite(pos.Z) then
+                        local d=(pos.X-origin.X)^2+(pos.Y-origin.Y)^2+(pos.Z-origin.Z)^2
+                        if d<=10000^2 and not set[name] then set[name]=true; n=n+1 end
+                    end
+                end
+            end
+        end
+    end
+    local added,removed=0,0
+    if m.previous then
+        for name in pairs(set) do if not m.previous[name] then added=added+1 end end
+        for name in pairs(m.previous) do if not set[name] then removed=removed+1 end end
+    end
+    local baseline=m.previous==nil
+    m.previous=set
+    local status=n==0 and "SKIP" or "PASS"
+    return status,n,added,removed, "examined="..math.min(examined,SCAN_CAP).." baseline="..tostring(baseline).." sampled only; not lifecycle proof"
+end
+local function sample(m)
+    if monitor~=m then return end
+    local ok,err=pcall(function()
+        local start=os.clock()
+        local p,w=readPawn()
+        local identity=w:GetFullName().."@"..tostring(w:GetAddress())
+        local pawnId=p:GetFullName().."@"..tostring(p:GetAddress())
+        if m.world and m.world~=identity then finish(m,"STOPPED","World changed; no stale reference accessed"); return end
+        if m.pawn and m.pawn~=pawnId then finish(m,"STOPPED","Pawn changed; no stale reference accessed"); return end
+        m.world,m.pawn=identity,pawnId
+        local l,v=p:K2_GetActorLocation(),p:GetVelocity()
+        assert(finite(l.X) and finite(l.Y) and finite(l.Z) and finite(v.X) and finite(v.Y) and finite(v.Z),"Nonfinite sample")
+        local speed=math.sqrt(v.X^2+v.Y^2+v.Z^2)
+        assert(finite(speed),"Invalid speed")
+        m.samples=m.samples+1
+        local scanStatus,n,added,removed,detail="NOT_RUN",0,0,0,""
+        if m.samples==1 or m.samples%5==0 then scanStatus,n,added,removed,detail=scan(p,w,m) end
+        local ms=(os.clock()-start)*1000
+        monitorLog(string.format("SAMPLE|%s|%d|%.6f|%.6g|%.6g|%.6g|%.6g|%s|%d|%d|%d|%s",m.id,m.samples,ms,l.X,l.Y,l.Z,speed,scanStatus,n,added,removed,clean(detail)))
+        if m.samples>=SAMPLE_COUNT then finish(m,"COMPLETE","Bounded sampling complete"); return end
+        local handle=ExecuteInGameThreadWithDelay(INTERVAL,function() sample(m) end)
+        assert(type(handle)=="number" and handle~=0,"Delayed action not scheduled")
+    end)
+    if not ok then finish(m,"FAIL",err) end
+end
+local function toggleMonitor()
+    if monitor then finish(monitor,"STOPPED","Manual stop"); return end
+    if busy then monitorLog("Validator busy"); return end
+    if type(ExecuteInGameThreadWithDelay)~="function" then monitorLog("Timer unavailable"); return end
+    sequence=sequence+1
+    local m={id=tostring(os.time()).."-"..tostring(sequence),samples=0}
+    monitor=m
+    monitorLog("BEGIN|"..build.."|"..hash.."|"..m.id)
+    sample(m)
+end
+if IsKeyBindRegistered and IsKeyBindRegistered(Key.F11,keys) then
+    monitorLog("Hotkey conflict: Ctrl+Alt+F11")
+else
+    RegisterKeyBind(Key.F11,keys,function() ExecuteInGameThread(toggleMonitor) end)
+    monitorLog("Ctrl+Alt+F11 start/stop; 20 samples at 500 ms game-thread delay")
 end

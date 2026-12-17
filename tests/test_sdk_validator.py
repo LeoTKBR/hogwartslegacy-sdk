@@ -71,3 +71,17 @@ class ValidatorTests(unittest.TestCase):
     def test_phase1_cannot_accept_phase2(self):
         with self.assertRaises(ValueError):
             self.parse([x.replace("|phase2|","|") for x in self.phase2_log()])
+
+    def test_phase3_report(self):
+        rows=self.phase2_log()
+        rows[0]=rows[0].replace("|phase2|","|phase3|")
+        for k in ("movement_vectors","world_identity","focus_consistency","event_hook"):
+            rows.insert(-1,v.PREFIX+f"CASE|123-1|{k}|PASS|test")
+        report=self.parse(rows)
+        self.assertEqual(report["schema"],3)
+        with TemporaryDirectory() as tmp:
+            self.assertEqual(v.reports(report,Path(tmp)/"phase3"),{"PASS":24,"FAIL":0,"SKIP":2})
+    def test_phase3_missing_case(self):
+        rows=[x.replace("|phase2|","|phase3|") for x in self.phase2_log()]
+        with self.assertRaises(ValueError):
+            self.parse(rows)

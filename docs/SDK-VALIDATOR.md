@@ -39,4 +39,42 @@ The C++ probe uses the actual generated CharacterMovementComponent type, checks 
 
 ## Maintainer-reported phase I evidence — 2026-12-17
 
-Run 1797543143-1, build 2206568: 14 PASS, 0 FAIL, 5 SKIP, complete BEGIN/END visible in screenshots supplied by the maintainer. Five movement offsets matched the live reflection. F6 reflection, F7 write 600 to 300 and F8 restore to 600 also passed. This records the reported result, not an authenticated raw log or independent execution. Phase II results remain pending.
+Run 1797543143-1, build 2206568: 14 PASS, 0 FAIL, 5 SKIP, complete BEGIN/END visible in screenshots supplied by the maintainer. Five movement offsets matched the live reflection. F6 reflection, F7 write 600 to 300 and F8 restore to 600 also passed. This records the reported result, not an authenticated raw log or independent execution. See phase II evidence below.
+
+
+## Maintainer-reported phase II evidence — 2026-12-17
+
+Run 1797543964-1: 20 PASS, 0 FAIL, 2 SKIP (empty world TSet and unknown maximum health getter).
+Health 755; focus 47.6344/200; FTransform passed; array 6/capacity 24 and map 12 entries passed.
+F6/F7/F8 also passed. Based on screenshots, not an independently authenticated raw log.
+
+## Phase III / Fase III
+
+F9 runs 26 cases (adds movement vectors, world/level identity, focus consistency and controlled hook).
+The hook is scoped to a deliberate GetDistanceTo(self) call; it must unregister and never changes
+the function return. No persistent gameplay event subscription is installed. If cleanup fails,
+restart the game. Maximum health remains SKIP; the original TSet may still be empty.
+Prior 19/22-case logs remain readable.
+
+F11 (Ctrl+Alt+F11) starts or stops a bounded monitor: 20 samples with 500 ms game-thread
+delay, up to 32 Biped_Character results per scan (samples 1, 5, 10, 15, 20),
+same-world and within 10000 Unreal units of player, excluding local pawn and default objects.
+The first scan is a baseline. Additions/removals refer to observed names in a limited sample,
+not true spawn/despawn or a complete nearby census. FindObjects may still traverse global
+objects internally. No UE references survive callbacks; on world/pawn identity change the
+monitor stops. No forced map change, object destruction or native memory access.
+Timing uses os.clock CPU time, not frame latency or measured network rate.
+Do not change maps intentionally during this experimental test. Ctrl+Alt+F11 cancels future
+sampling logically; any already queued callback becomes a no-op.
+
+    py -3 .\tools\monitor_report.py "C:\path\to\ue4ss\UE4SS.log"
+
+The latest complete or explicitly stopped session is exported separately as monitor JSON.
+A FAIL is not a successful test; an incomplete session is rejected.
+
+## Portable bridge contract (offline)
+
+See tools/native_bridge/README.md. A versioned copied-value C ABI and Rust consumer test
+run without game headers. This tests interoperability only; no live UE4SS adapter, object
+lifetime guarantee, memory reads or TK-Framework integration are claimed. The existing
+Windows native SDK layout probe remains separate and requires matching dependencies.
