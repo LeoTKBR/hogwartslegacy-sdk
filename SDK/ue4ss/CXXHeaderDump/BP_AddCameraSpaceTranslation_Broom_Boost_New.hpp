@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_AddCameraSpaceTranslation_Broom_Boost_New_HPP
+#define UE4SS_SDK_BP_AddCameraSpaceTranslation_Broom_Boost_New_HPP
+
+class UBP_AddCameraSpaceTranslation_Broom_Boost_New_C : public UCameraStackBehaviorAddCameraSpaceTranslation
+{
+}; // Size: 0x1C8
+
+#endif

@@ -1,0 +1,22 @@
+#ifndef UE4SS_SDK_BTT_MoveToOnFire_HPP
+#define UE4SS_SDK_BTT_MoveToOnFire_HPP
+
+class UBTT_MoveToOnFire_C : public UBTTask_BlueprintBase
+{
+    FPointerToUberGraphFrame UberGraphFrame;                                          // 0x00A8 (size: 0x8)
+    class APawn* Pawn;                                                                // 0x00B0 (size: 0x8)
+    class AAIController* Controller;                                                  // 0x00B8 (size: 0x8)
+    FName LocationKeyName;                                                            // 0x00C0 (size: 0x8)
+    ENPC_Mobility Mobility;                                                           // 0x00C8 (size: 0x1)
+    bool OverrideMobility;                                                            // 0x00C9 (size: 0x1)
+    class UEnemyAIComponent* EnemyComp;                                               // 0x00D0 (size: 0x8)
+    class UBlackboardComponent* BBComp;                                               // 0x00D8 (size: 0x8)
+    bool MoveStarted;                                                                 // 0x00E0 (size: 0x1)
+    FVector MoveLoc;                                                                  // 0x00E4 (size: 0xC)
+    float AtTargetDist;                                                               // 0x00F0 (size: 0x4)
+
+    void ReceiveTick(class AActor* OwnerActor, float DeltaSeconds);
+    void ExecuteUbergraph_BTT_MoveToOnFire(int32 EntryPoint);
+}; // Size: 0xF4
+
+#endif

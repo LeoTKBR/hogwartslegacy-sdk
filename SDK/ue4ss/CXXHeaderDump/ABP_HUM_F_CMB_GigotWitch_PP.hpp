@@ -1,0 +1,60 @@
+#ifndef UE4SS_SDK_ABP_HUM_F_CMB_GigotWitch_PP_HPP
+#define UE4SS_SDK_ABP_HUM_F_CMB_GigotWitch_PP_HPP
+
+class UABP_HUM_F_CMB_GigotWitch_PP_C : public UAnimInstance
+{
+    FPointerToUberGraphFrame UberGraphFrame;                                          // 0x02C0 (size: 0x8)
+    FAnimNode_Root AnimGraphNode_Root;                                                // 0x02C8 (size: 0x30)
+    FAnimNode_ConvertLocalToComponentSpace AnimGraphNode_LocalToComponentSpace;       // 0x02F8 (size: 0x20)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_18;                             // 0x0320 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_17;                             // 0x0760 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_16;                             // 0x0BA0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_15;                             // 0x0FE0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_14;                             // 0x1420 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_13;                             // 0x1860 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_12;                             // 0x1CA0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_11;                             // 0x20E0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_10;                             // 0x2520 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_9;                              // 0x2960 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_8;                              // 0x2DA0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_7;                              // 0x31E0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_6;                              // 0x3620 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_5;                              // 0x3A60 (size: 0x440)
+    FAnimNode_Constraint AnimGraphNode_Constraint_16;                                 // 0x3EA0 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_15;                                 // 0x3FA8 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_14;                                 // 0x40B0 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_13;                                 // 0x41B8 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_12;                                 // 0x42C0 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_11;                                 // 0x43C8 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_10;                                 // 0x44D0 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_9;                                  // 0x45D8 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_8;                                  // 0x46E0 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_7;                                  // 0x47E8 (size: 0x108)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_7;              // 0x48F0 (size: 0x118)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_6;              // 0x4A08 (size: 0x118)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_5;              // 0x4B20 (size: 0x118)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_4;              // 0x4C38 (size: 0x118)
+    FAnimNode_Constraint AnimGraphNode_Constraint_6;                                  // 0x4D50 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_5;                                  // 0x4E58 (size: 0x108)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_3;              // 0x4F60 (size: 0x118)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_2;              // 0x5078 (size: 0x118)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController_1;              // 0x5190 (size: 0x118)
+    FAnimNode_BoneDrivenController AnimGraphNode_BoneDrivenController;                // 0x52A8 (size: 0x118)
+    FAnimNode_LinkedInputPose AnimGraphNode_LinkedInputPose;                          // 0x53C0 (size: 0x118)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_4;                              // 0x54E0 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_3;                              // 0x5920 (size: 0x440)
+    FAnimNode_Constraint AnimGraphNode_Constraint_4;                                  // 0x5D60 (size: 0x108)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_2;                              // 0x5E70 (size: 0x440)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics_1;                              // 0x62B0 (size: 0x440)
+    FAnimNode_Constraint AnimGraphNode_Constraint_3;                                  // 0x66F0 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint_2;                                  // 0x67F8 (size: 0x108)
+    FAnimNode_ConvertComponentToLocalSpace AnimGraphNode_ComponentToLocalSpace;       // 0x6900 (size: 0x20)
+    FAnimNode_Constraint AnimGraphNode_Constraint_1;                                  // 0x6920 (size: 0x108)
+    FAnimNode_Constraint AnimGraphNode_Constraint;                                    // 0x6A28 (size: 0x108)
+    FAnimNode_AnimDynamics AnimGraphNode_AnimDynamics;                                // 0x6B30 (size: 0x440)
+
+    void AnimGraph(FPoseLink InPose, FPoseLink& AnimGraph);
+    void ExecuteUbergraph_ABP_HUM_F_CMB_GigotWitch_PP(int32 EntryPoint);
+}; // Size: 0x6F70
+
+#endif

@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_FollowTargetRotationSpring_HippogriffFlight_Hover_HPP
+#define UE4SS_SDK_BP_FollowTargetRotationSpring_HippogriffFlight_Hover_HPP
+
+class UBP_FollowTargetRotationSpring_HippogriffFlight_Hover_C : public UCameraStackBehaviorFollowTargetRotationSpring
+{
+}; // Size: 0x218
+
+#endif

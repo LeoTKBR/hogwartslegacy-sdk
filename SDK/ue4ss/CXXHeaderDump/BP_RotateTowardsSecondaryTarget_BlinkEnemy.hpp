@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_RotateTowardsSecondaryTarget_BlinkEnemy_HPP
+#define UE4SS_SDK_BP_RotateTowardsSecondaryTarget_BlinkEnemy_HPP
+
+class UBP_RotateTowardsSecondaryTarget_BlinkEnemy_C : public UCameraStackBehaviorRotateTowardsSecondaryTarget
+{
+}; // Size: 0x210
+
+#endif

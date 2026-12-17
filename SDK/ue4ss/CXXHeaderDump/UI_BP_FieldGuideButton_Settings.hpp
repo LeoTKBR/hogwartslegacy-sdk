@@ -1,0 +1,35 @@
+#ifndef UE4SS_SDK_UI_BP_FieldGuideButton_Settings_HPP
+#define UE4SS_SDK_UI_BP_FieldGuideButton_Settings_HPP
+
+class UUI_BP_FieldGuideButton_Settings_C : public UFieldGuideButtonBase
+{
+    FPointerToUberGraphFrame UberGraphFrame;                                          // 0x04B0 (size: 0x8)
+    class UWidgetAnimation* RotateGearAnimation;                                      // 0x04B8 (size: 0x8)
+    class UWidgetAnimation* HideHighlight;                                            // 0x04C0 (size: 0x8)
+    class UWidgetAnimation* TutorialBounce;                                           // 0x04C8 (size: 0x8)
+    class UWidgetAnimation* ShowHighlight;                                            // 0x04D0 (size: 0x8)
+    class UImage* ButtonBackground;                                                   // 0x04D8 (size: 0x8)
+    class UImage* buttonImage;                                                        // 0x04E0 (size: 0x8)
+    class UPhoenixTextBlock* CategoryLabel;                                           // 0x04E8 (size: 0x8)
+    class UHorizontalBox* Root;                                                       // 0x04F0 (size: 0x8)
+    class UBorder* TutorialHighlight;                                                 // 0x04F8 (size: 0x8)
+    FString CategoryLabelText;                                                        // 0x0500 (size: 0x10)
+    TEnumAsByte<UI_E_FieldGuideLabelPositions::Type> LabelPosition;                   // 0x0510 (size: 0x1)
+    FString buttonIcon;                                                               // 0x0518 (size: 0x10)
+    float GearAnimationFrame;                                                         // 0x0528 (size: 0x4)
+
+    void SequenceEvent__ENTRYPOINTUI_BP_FieldGuideButton_Settings_1();
+    void SequenceEvent__ENTRYPOINTUI_BP_FieldGuideButton_Settings_0();
+    void GatherMenuReaderStrings(const int32 DepthLevel);
+    void PauseButtonLoopAnimation();
+    void Play Button Loop Animation();
+    void Construct();
+    void BndEvt__iconButton_K2Node_ComponentBoundEvent_1_OnButtonClickedEvent__DelegateSignature();
+    void BndEvt__iconButton_K2Node_ComponentBoundEvent_2_OnButtonHoverEvent__DelegateSignature();
+    void BndEvt__iconButton_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature();
+    void PreConstruct(bool IsDesignTime);
+    void SetIsTutorialHighlighted(bool bIsTutorialHighlighted);
+    void ExecuteUbergraph_UI_BP_FieldGuideButton_Settings(int32 EntryPoint);
+}; // Size: 0x52C
+
+#endif

@@ -1,0 +1,232 @@
+#ifndef UE4SS_SDK_FieldSystemEngine_HPP
+#define UE4SS_SDK_FieldSystemEngine_HPP
+
+struct FFieldObjectCommands
+{
+    TArray<FName> TargetNames;                                                        // 0x0000 (size: 0x10)
+    TArray<UFieldNodeBase*> RootNodes;                                                // 0x0010 (size: 0x10)
+    TArray<UFieldSystemMetaData*> MetaDatas;                                          // 0x0020 (size: 0x10)
+
+}; // Size: 0x30
+
+class AFieldSystemActor : public AActor
+{
+    class UFieldSystemComponent* FieldSystemComponent;                                // 0x0248 (size: 0x8)
+
+}; // Size: 0x250
+
+class UBoxFalloff : public UFieldNodeFloat
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    float MinRange;                                                                   // 0x00D4 (size: 0x4)
+    float MaxRange;                                                                   // 0x00D8 (size: 0x4)
+    float Default;                                                                    // 0x00DC (size: 0x4)
+    FTransform Transform;                                                             // 0x00E0 (size: 0x30)
+    TEnumAsByte<EFieldFalloffType> Falloff;                                           // 0x0110 (size: 0x1)
+
+    void SetBoxFalloff(float Magnitude, float MinRange, float MaxRange, float Default, FTransform Transform, TEnumAsByte<EFieldFalloffType> Falloff);
+}; // Size: 0x120
+
+class UCullingField : public UFieldNodeBase
+{
+    class UFieldNodeBase* Culling;                                                    // 0x00D0 (size: 0x8)
+    class UFieldNodeBase* Field;                                                      // 0x00D8 (size: 0x8)
+    TEnumAsByte<EFieldCullingOperationType> Operation;                                // 0x00E0 (size: 0x1)
+
+    void SetCullingField(const class UFieldNodeBase* Culling, const class UFieldNodeBase* Field, TEnumAsByte<EFieldCullingOperationType> Operation);
+}; // Size: 0xE8
+
+class UFieldNodeBase : public UActorComponent
+{
+}; // Size: 0xD0
+
+class UFieldNodeFloat : public UFieldNodeBase
+{
+}; // Size: 0xD0
+
+class UFieldNodeInt : public UFieldNodeBase
+{
+}; // Size: 0xD0
+
+class UFieldNodeVector : public UFieldNodeBase
+{
+}; // Size: 0xD0
+
+class UFieldSystem : public UObject
+{
+}; // Size: 0x38
+
+class UFieldSystemComponent : public UPrimitiveComponent
+{
+    class UFieldSystem* FieldSystem;                                                  // 0x0480 (size: 0x8)
+    bool bIsWorldField;                                                               // 0x0488 (size: 0x1)
+    bool bIsChaosField;                                                               // 0x0489 (size: 0x1)
+    TArray<TSoftObjectPtr<class AChaosSolverActor>> SupportedSolvers;                 // 0x0490 (size: 0x10)
+    FFieldObjectCommands ConstructionCommands;                                        // 0x04A0 (size: 0x30)
+    FFieldObjectCommands BufferCommands;                                              // 0x04D0 (size: 0x30)
+
+    void ResetFieldSystem();
+    void RemovePersistentFields();
+    void ApplyUniformVectorFalloffForce(bool Enabled, FVector Position, FVector Direction, float Radius, float Magnitude);
+    void ApplyStrainField(bool Enabled, FVector Position, float Radius, float Magnitude, int32 iterations);
+    void ApplyStayDynamicField(bool Enabled, FVector Position, float Radius);
+    void ApplyRadialVectorFalloffForce(bool Enabled, FVector Position, float Radius, float Magnitude);
+    void ApplyRadialForce(bool Enabled, FVector Position, float Magnitude);
+    void ApplyPhysicsField(bool Enabled, TEnumAsByte<EFieldPhysicsType> Target, class UFieldSystemMetaData* MetaData, class UFieldNodeBase* Field);
+    void ApplyLinearForce(bool Enabled, FVector Direction, float Magnitude);
+    void AddPersistentField(bool Enabled, TEnumAsByte<EFieldPhysicsType> Target, class UFieldSystemMetaData* MetaData, class UFieldNodeBase* Field);
+    void AddFieldCommand(bool Enabled, TEnumAsByte<EFieldPhysicsType> Target, class UFieldSystemMetaData* MetaData, class UFieldNodeBase* Field);
+}; // Size: 0x550
+
+class UFieldSystemMetaData : public UActorComponent
+{
+}; // Size: 0xD0
+
+class UFieldSystemMetaDataFilter : public UFieldSystemMetaData
+{
+    TEnumAsByte<EFieldFilterType> FilterType;                                         // 0x00D0 (size: 0x1)
+
+    void SetMetaDataFilterType(TEnumAsByte<EFieldFilterType> FilterType);
+}; // Size: 0xD8
+
+class UFieldSystemMetaDataIteration : public UFieldSystemMetaData
+{
+    int32 iterations;                                                                 // 0x00D0 (size: 0x4)
+
+    void SetMetaDataIteration(int32 iterations);
+}; // Size: 0xD8
+
+class UFieldSystemMetaDataProcessingResolution : public UFieldSystemMetaData
+{
+    TEnumAsByte<EFieldResolutionType> ResolutionType;                                 // 0x00D0 (size: 0x1)
+
+    void SetMetaDataaProcessingResolutionType(TEnumAsByte<EFieldResolutionType> ResolutionType);
+}; // Size: 0xD8
+
+class UNoiseField : public UFieldNodeFloat
+{
+    float MinRange;                                                                   // 0x00D0 (size: 0x4)
+    float MaxRange;                                                                   // 0x00D4 (size: 0x4)
+    FTransform Transform;                                                             // 0x00E0 (size: 0x30)
+
+    void SetNoiseField(float MinRange, float MaxRange, FTransform Transform);
+}; // Size: 0x110
+
+class UOperatorField : public UFieldNodeBase
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    class UFieldNodeBase* RightField;                                                 // 0x00D8 (size: 0x8)
+    class UFieldNodeBase* LeftField;                                                  // 0x00E0 (size: 0x8)
+    TEnumAsByte<EFieldOperationType> Operation;                                       // 0x00E8 (size: 0x1)
+
+    void SetOperatorField(float Magnitude, const class UFieldNodeBase* LeftField, const class UFieldNodeBase* RightField, TEnumAsByte<EFieldOperationType> Operation);
+}; // Size: 0xF0
+
+class UPlaneFalloff : public UFieldNodeFloat
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    float MinRange;                                                                   // 0x00D4 (size: 0x4)
+    float MaxRange;                                                                   // 0x00D8 (size: 0x4)
+    float Default;                                                                    // 0x00DC (size: 0x4)
+    float Distance;                                                                   // 0x00E0 (size: 0x4)
+    FVector Position;                                                                 // 0x00E4 (size: 0xC)
+    FVector normal;                                                                   // 0x00F0 (size: 0xC)
+    TEnumAsByte<EFieldFalloffType> Falloff;                                           // 0x00FC (size: 0x1)
+
+    void SetPlaneFalloff(float Magnitude, float MinRange, float MaxRange, float Default, float Distance, FVector Position, FVector normal, TEnumAsByte<EFieldFalloffType> Falloff);
+}; // Size: 0x100
+
+class URadialFalloff : public UFieldNodeFloat
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    float MinRange;                                                                   // 0x00D4 (size: 0x4)
+    float MaxRange;                                                                   // 0x00D8 (size: 0x4)
+    float Default;                                                                    // 0x00DC (size: 0x4)
+    float Radius;                                                                     // 0x00E0 (size: 0x4)
+    FVector Position;                                                                 // 0x00E4 (size: 0xC)
+    TEnumAsByte<EFieldFalloffType> Falloff;                                           // 0x00F0 (size: 0x1)
+
+    void SetRadialFalloff(float Magnitude, float MinRange, float MaxRange, float Default, float Radius, FVector Position, TEnumAsByte<EFieldFalloffType> Falloff);
+}; // Size: 0xF8
+
+class URadialIntMask : public UFieldNodeInt
+{
+    float Radius;                                                                     // 0x00D0 (size: 0x4)
+    FVector Position;                                                                 // 0x00D4 (size: 0xC)
+    int32 InteriorValue;                                                              // 0x00E0 (size: 0x4)
+    int32 ExteriorValue;                                                              // 0x00E4 (size: 0x4)
+    TEnumAsByte<ESetMaskConditionType> SetMaskCondition;                              // 0x00E8 (size: 0x1)
+
+    void SetRadialIntMask(float Radius, FVector Position, int32 InteriorValue, int32 ExteriorValue, TEnumAsByte<ESetMaskConditionType> SetMaskConditionIn);
+}; // Size: 0xF0
+
+class URadialVector : public UFieldNodeVector
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    FVector Position;                                                                 // 0x00D4 (size: 0xC)
+
+    void SetRadialVector(float Magnitude, FVector Position);
+}; // Size: 0xE0
+
+class URandomVector : public UFieldNodeVector
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+
+    void SetRandomVector(float Magnitude);
+}; // Size: 0xD8
+
+class UReturnResultsTerminal : public UFieldNodeBase
+{
+
+    void SetReturnResultsTerminal();
+}; // Size: 0xD0
+
+class UToFloatField : public UFieldNodeFloat
+{
+    class UFieldNodeInt* IntField;                                                    // 0x00D0 (size: 0x8)
+
+    void SetToFloatField(const class UFieldNodeInt* IntegerField);
+}; // Size: 0xD8
+
+class UToIntegerField : public UFieldNodeInt
+{
+    class UFieldNodeFloat* FloatField;                                                // 0x00D0 (size: 0x8)
+
+    void SetToIntegerField(const class UFieldNodeFloat* FloatField);
+}; // Size: 0xD8
+
+class UUniformInteger : public UFieldNodeInt
+{
+    int32 Magnitude;                                                                  // 0x00D0 (size: 0x4)
+
+    void SetUniformInteger(int32 Magnitude);
+}; // Size: 0xD8
+
+class UUniformScalar : public UFieldNodeFloat
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+
+    void SetUniformScalar(float Magnitude);
+}; // Size: 0xD8
+
+class UUniformVector : public UFieldNodeVector
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    FVector Direction;                                                                // 0x00D4 (size: 0xC)
+
+    void SetUniformVector(float Magnitude, FVector Direction);
+}; // Size: 0xE0
+
+class UWaveScalar : public UFieldNodeFloat
+{
+    float Magnitude;                                                                  // 0x00D0 (size: 0x4)
+    FVector Position;                                                                 // 0x00D4 (size: 0xC)
+    float Wavelength;                                                                 // 0x00E0 (size: 0x4)
+    float Period;                                                                     // 0x00E4 (size: 0x4)
+    TEnumAsByte<EWaveFunctionType> Function;                                          // 0x00E8 (size: 0x1)
+    TEnumAsByte<EFieldFalloffType> Falloff;                                           // 0x00E9 (size: 0x1)
+
+    void SetWaveScalar(float Magnitude, FVector Position, float Wavelength, float Period, float Time, TEnumAsByte<EWaveFunctionType> Function, TEnumAsByte<EFieldFalloffType> Falloff);
+}; // Size: 0xF0
+
+#endif

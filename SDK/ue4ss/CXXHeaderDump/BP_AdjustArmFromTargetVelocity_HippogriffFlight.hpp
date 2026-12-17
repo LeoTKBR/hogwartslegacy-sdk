@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_AdjustArmFromTargetVelocity_HippogriffFlight_HPP
+#define UE4SS_SDK_BP_AdjustArmFromTargetVelocity_HippogriffFlight_HPP
+
+class UBP_AdjustArmFromTargetVelocity_HippogriffFlight_C : public UCameraStackBehaviorAdjustArmFromTargetVelocity
+{
+}; // Size: 0x2D0
+
+#endif

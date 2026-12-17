@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_Vendor_GearPreview_CameraTransitionController_HPP
+#define UE4SS_SDK_BP_Vendor_GearPreview_CameraTransitionController_HPP
+
+class ABP_Vendor_GearPreview_CameraTransitionController_C : public ACameraStackTransitionController
+{
+}; // Size: 0x280
+
+#endif

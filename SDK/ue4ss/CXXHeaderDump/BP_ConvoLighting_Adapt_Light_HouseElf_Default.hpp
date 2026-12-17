@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_ConvoLighting_Adapt_Light_HouseElf_Default_HPP
+#define UE4SS_SDK_BP_ConvoLighting_Adapt_Light_HouseElf_Default_HPP
+
+class ABP_ConvoLighting_Adapt_Light_HouseElf_Default_C : public ABP_ConvoLighting_Adapt_Light_Default_C
+{
+}; // Size: 0x368
+
+#endif

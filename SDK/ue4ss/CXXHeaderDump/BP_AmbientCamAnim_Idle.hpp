@@ -1,0 +1,8 @@
+#ifndef UE4SS_SDK_BP_AmbientCamAnim_Idle_HPP
+#define UE4SS_SDK_BP_AmbientCamAnim_Idle_HPP
+
+class UBP_AmbientCamAnim_Idle_C : public UBP_AnimationSequence_AdditiveBase_C
+{
+}; // Size: 0x620
+
+#endif

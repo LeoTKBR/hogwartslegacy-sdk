@@ -1,0 +1,6 @@
+{
+  "backend": "ue4ss",
+  "previous_native_snapshot": null,
+  "legacy_comparison": "not comparable automatically: different header and object formats",
+  "validation": "File/format checks only; no runtime or ABI validation"
+}
