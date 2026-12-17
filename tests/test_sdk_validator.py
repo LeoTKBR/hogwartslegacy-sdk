@@ -47,3 +47,27 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(build,"2206568")
         self.assertEqual(fields["GravityScale"],0x170)
         self.assertEqual(fields["JumpZVelocity"],0x178)
+
+    def phase2_log(self):
+        rows=self.log()
+        rows[0]=rows[0].replace("|123-1","|phase2|123-1")
+        rows=[x.replace("|attributes|SKIP|","|attributes|PASS|").replace("|ftransform|SKIP|","|ftransform|PASS|").replace("|tarray|SKIP|","|tarray|PASS|").replace("|tmap|SKIP|","|tmap|PASS|") for x in rows]
+        return rows[:-1]+[
+            v.PREFIX+"CASE|123-1|max_health|SKIP|no getter",
+            v.PREFIX+"CASE|123-1|ufunction_params|PASS|distance",
+            v.PREFIX+"CASE|123-1|uobject_reacquire|PASS|same callback",
+            rows[-1]]
+    def test_phase2_report(self):
+        report=self.parse(self.phase2_log())
+        self.assertEqual(report["schema"],2)
+        with TemporaryDirectory() as tmp:
+            self.assertEqual(v.reports(report,Path(tmp)/"phase2"),{"PASS":20,"FAIL":0,"SKIP":2})
+    def test_phase2_missing(self):
+        with self.assertRaises(ValueError):
+            self.parse([x for x in self.phase2_log() if "|max_health|" not in x])
+    def test_phase2_unverified_max_health(self):
+        with self.assertRaises(ValueError):
+            self.parse([x.replace("|max_health|SKIP|","|max_health|PASS|") for x in self.phase2_log()])
+    def test_phase1_cannot_accept_phase2(self):
+        with self.assertRaises(ValueError):
+            self.parse([x.replace("|phase2|","|") for x in self.phase2_log()])

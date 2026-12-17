@@ -61,3 +61,5 @@ The original manifest remains authoritative. The verifier streams the single JMA
 ### Expanded validation (experimental)
 
 The maintainer reported a successful local two-offset smoke test, reversible write and restoration. Full ABI validation remains pending. See [TKSDKValidator](docs/SDK-VALIDATOR.md) for read-only tests, JSON reports and offline C++/Rust probes. The new tests still require local execution.
+
+Phase I: maintainer reported 14 PASS, 0 FAIL, 5 SKIP on 2026-12-17. Phase II adds attribute, transform and container probes and expands offline C++/Rust mathematical layout checks; local execution remains pending. Maximum health and actual object invalidation are not validated.

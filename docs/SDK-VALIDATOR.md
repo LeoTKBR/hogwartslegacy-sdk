@@ -27,10 +27,16 @@ Prerequisites: Windows x64 MSVC, CMake, Rust x86_64-pc-windows-msvc, and the mat
     $env:TKSDK_NATIVE_LIB_DIR = (Resolve-Path build/native-validator/Release).Path
     cargo run --manifest-path tools/native_validator/rust/Cargo.toml --release --target x86_64-pc-windows-msvc
 
-The C++ probe uses the actual generated CharacterMovementComponent type, checks sizeof, alignof and five offsetof values at compile time. The native report executable emits JSON on stdout. The Rust executable links the static C ABI probe, verifies scalar results and emits JSON on stdout. Save each executable's stdout separately as offline evidence (for example, native-layout-offline.json and rust-ffi-offline.json). The runtime collector intentionally never promotes these to live ABI validation. These are intentionally scoped probes, not a native UE4SS mod, live object access, general Unreal bindings, or a production FFI interface. Never use the generated offsets to access live memory based on this alone.
+The C++ probe uses the actual generated CharacterMovementComponent type, checks sizeof, alignof and five movement offsets, plus FVector, FRotator, FQuat and FTransform size/alignment and transform member offsets at compile time. The native report executable emits JSON on stdout. The Rust executable links the static C ABI probe, verifies scalar results and emits JSON on stdout. Save each executable's stdout separately as offline evidence (for example, native-layout-offline.json and rust-ffi-offline.json). The runtime collector intentionally never promotes these to live ABI validation. These are intentionally scoped probes, not a native UE4SS mod, live object access, general Unreal bindings, or a production FFI interface. Never use the generated offsets to access live memory based on this alone.
 
 ## Coverage
 
 - Character, UObject, UClass, inheritance; five movement float properties; FVector/FRotator through read-only actor functions; camera FOV; read-only function invocation.
-- Attributes, FTransform, TArray, TMap, TSet explicitly SKIP until verified, read-only fixtures are implemented.
+- Phase II: current health and focus getters, health growth, full FTransform translation/scale consistency and unit quaternion, bounded TArray component iteration, TMap FocusMap lookup and iteration, TSet world component-sync iteration, GetDistanceTo(self) object parameter and scalar return, same-callback UObject reacquisition. Empty containers are SKIP, not PASS. Maximum health remains SKIP: no verified read-only getter found. No forced destruction or cross-map stale pointer use.
+- Phase II logs contain a phase2 marker and 22 cases. The collector also accepts the original 19-case phase-I report. Close the game and remove only the old TKSDKValidator folder before reinstalling. Do not remove TKSDKSmokeTest.
+- Containers are read only on the game thread; the world TSet can be empty during a normal frame. No native memory dereferences or container mutations. The UE4SS API is documented at https://docs.ue4ss.com/v4.0.0/lua-api/classes/tmap.html and https://docs.ue4ss.com/v4.0.0/lua-api/classes/tset.html. Native UE4SS errors can still crash the game; use a backed-up local save.
 - Offline C++ and Rust probes require actual Windows compilation/run; live native ABI and TK-Framework integration remain pending.
+
+## Maintainer-reported phase I evidence — 2026-12-17
+
+Run 1797543143-1, build 2206568: 14 PASS, 0 FAIL, 5 SKIP, complete BEGIN/END visible in screenshots supplied by the maintainer. Five movement offsets matched the live reflection. F6 reflection, F7 write 600 to 300 and F8 restore to 600 also passed. This records the reported result, not an authenticated raw log or independent execution. Phase II results remain pending.

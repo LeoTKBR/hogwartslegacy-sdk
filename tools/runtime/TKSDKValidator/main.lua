@@ -17,14 +17,14 @@ end
 local function run()
     sequence=sequence+1
     local id=tostring(os.time()).."-"..tostring(sequence)
-    log("BEGIN|"..build.."|"..hash.."|"..id)
+    log("BEGIN|"..build.."|"..hash.."|phase2|"..id)
     local function emit(name,status,detail)
         local safe=tostring(detail):gsub("[%c|]"," "):sub(1,500)
         log("CASE|"..id.."|"..name.."|"..status.."|"..safe)
     end
     local function check(name,fn)
-        local ok, result=pcall(fn)
-        emit(name,ok and "PASS" or "FAIL",result)
+        local ok, result, skip=pcall(fn)
+        emit(name,ok and (skip and "SKIP" or "PASS") or "FAIL",result)
     end
     local function controller()
         local pc=helpers:GetPlayerController()
@@ -93,9 +93,119 @@ local function run()
         local location=p:K2_GetActorLocation()
         return "K2_GetActorLocation returned "..vector(location,{"X","Y","Z"})
     end)
-    for _,name in ipairs({"attributes","ftransform","tarray","tmap","tset"}) do
-        emit(name,"SKIP","No verified fixture/probe implemented; not validated")
+    -- All probes use declarations from the verified snapshot. Never write or retain
+    -- Unreal object/parameter references across game-thread callbacks.
+    local function count(n)
+        assert(type(n)=="number" and n%1==0 and n>=0 and n<=256,"Container outside bounded test range")
+        return n
     end
+    local function close(a,b,tol)
+        assert(finite(a) and finite(b) and math.abs(a-b)<=tol,"Value mismatch")
+    end
+    local function classIs(o,path)
+        local c=StaticFindObject(path)
+        assert(valid(c) and valid(o) and o:IsA(c),"Fixture class mismatch: "..path)
+    end
+    local function reflected(o,name,kind)
+        local p=o:Reflection():GetProperty(name)
+        assert(PropertyTypes[kind] and p and p:IsA(PropertyTypes[kind]),"Missing/wrong reflected property: "..name)
+        return o[name]
+    end
+    check("attributes",function()
+        local p=pawn()
+        classIs(p,"/Script/Phoenix.Biped_Player")
+        local health, focus, maxFocus, percent=p:GetHealth(),p:GetFocus(),p:GetMaxFocus(),p:GetFocusPercent()
+        assert(finite(health) and health>=0,"Invalid health")
+        assert(finite(focus) and finite(maxFocus) and maxFocus>=0 and finite(percent),"Invalid focus attributes")
+        local perLevel=reflected(p,"HealthIncreasePerLevel","FloatProperty")
+        assert(finite(perLevel),"Invalid health growth")
+        return string.format("health=%.6g focus=%.6g maxFocus=%.6g focusPercent=%.6g healthPerLevel=%.6g",health,focus,maxFocus,percent,perLevel)
+    end)
+    check("ftransform",function()
+        local p=pawn()
+        local t=p:GetTransform()
+        local translation,scale,rotation=t.Translation,t.Scale3D,t.Rotation
+        local tv=vector(translation,{"X","Y","Z"})
+        local sv=vector(scale,{"X","Y","Z"})
+        local qv=vector(rotation,{"X","Y","Z","W"})
+        local loc=p:K2_GetActorLocation()
+        local s=p:GetActorScale3D()
+        for _,k in ipairs({"X","Y","Z"}) do
+            close(translation[k],loc[k],1)
+            close(scale[k],s[k],0.001)
+        end
+        local norm=rotation.X^2+rotation.Y^2+rotation.Z^2+rotation.W^2
+        close(norm,1,0.01)
+        return "Translation "..tv.." Scale "..sv.." Quaternion "..qv
+    end)
+    check("tarray",function()
+        local p=pawn()
+        local arr=reflected(p,"BlueprintCreatedComponents","ArrayProperty")
+        local n=count(arr:GetArrayNum())
+        assert(#arr==n and arr:GetArrayMax()>=n,"Array count/capacity mismatch")
+        if n==0 then return "BlueprintCreatedComponents empty; elements not validated",true end
+        local seen=0
+        arr:ForEach(function(i,elem)
+            seen=seen+1
+            assert(seen<=n and i==seen,"Unexpected array index")
+            local obj=elem:get()
+            assert(valid(obj),"Invalid component element")
+            assert(valid(arr[i]) and arr[i]:GetAddress()==obj:GetAddress(),"Array index/iterator mismatch")
+        end)
+        assert(seen==n,"Array iteration mismatch")
+        return "BlueprintCreatedComponents num="..n.." capacity="..arr:GetArrayMax().." iterated="..seen
+    end)
+    check("tmap",function()
+        local p=pawn()
+        classIs(p,"/Script/Phoenix.Biped_Player")
+        local m=reflected(p,"FocusMap","MapProperty")
+        local n=count(#m)
+        if n==0 then return "FocusMap empty; pairs not validated",true end
+        local seen=0
+        m:ForEach(function(key,value)
+            seen=seen+1
+            assert(seen<=n,"Unexpected map count")
+            local k,v=key:get(),value:get()
+            assert(k~=nil and finite(v),"Invalid FName/float pair")
+            assert(m:Contains(k),"Missing map key")
+            close(m:Find(k):get(),v,0.0001)
+        end)
+        assert(seen==n and #m==n,"Map iteration mismatch")
+        return "FocusMap num="..n.." iterated="..seen.." lookup=ok"
+    end)
+    check("tset",function()
+        local w=pawn():GetWorld()
+        classIs(w,"/Script/Engine.World")
+        local s=reflected(w,"ComponentsThatNeedPreEndOfFrameSync","SetProperty")
+        local n=count(#s)
+        if n==0 then return "World component sync set empty; elements not validated",true end
+        local seen,unique=0,{}
+        s:ForEach(function(elem)
+            seen=seen+1
+            assert(seen<=n,"Unexpected set count")
+            local obj=elem:get()
+            assert(valid(obj),"Invalid component element")
+            local address=obj:GetAddress()
+            assert(not unique[address],"Duplicate set element")
+            unique[address]=true
+        end)
+        assert(seen==n and #s==n,"Set iteration mismatch")
+        return "World component sync set num="..n.." iterated="..seen.." unique=ok"
+    end)
+    emit("max_health","SKIP","No verified read-only maximum-health getter in inspected headers")
+    check("ufunction_params",function()
+        local p=pawn()
+        local distance=p:GetDistanceTo(p)
+        close(distance,0,0.01)
+        return "GetDistanceTo(self)=0; UObject parameter and float return"
+    end)
+    check("uobject_reacquire",function()
+        local p=pawn()
+        local other=pawn()
+        assert(valid(other) and p:GetAddress()==other:GetAddress(),"Pawn changed in callback")
+        assert(valid(p:GetWorld()),"Invalid current world")
+        return "Same callback reacquisition and world valid; destruction/invalidation not tested"
+    end)
     log("END|"..id)
 end
 local keys={ModifierKey.CONTROL,ModifierKey.ALT}

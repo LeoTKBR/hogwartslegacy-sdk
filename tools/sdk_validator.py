@@ -13,7 +13,30 @@ MOVEMENT = ("MaxWalkSpeed", "MaxWalkSpeedCrouched", "GravityScale", "JumpZVeloci
 CASES = ("character", "uobject", "uclass", "inheritance", *MOVEMENT,
          "location", "rotation", "scale", "camera_fov", "ufunction",
          "attributes", "ftransform", "tarray", "tmap", "tset")
+# Preserve the original report schema for existing phase-I log files.
 PENDING = {"attributes", "ftransform", "tarray", "tmap", "tset"}
+PHASE2_CASES = (*CASES, "max_health", "ufunction_params", "uobject_reacquire")
+PHASE2_PENDING = {"max_health"}
+FIXTURES = {
+    "Phoenix/Biped_Character.hpp": ("float GetHealth()",),
+    "Phoenix/Biped_Player.hpp": ("float GetFocus()", "float GetMaxFocus()", "float GetFocusPercent()", "TMap<FName, float> FocusMap", "float HealthIncreasePerLevel"),
+    "Engine/Actor.hpp": ("FTransform GetTransform()", "float GetDistanceTo(AActor* OtherActor)", "TArray<UActorComponent*> BlueprintCreatedComponents"),
+    "Engine/World.hpp": ("TSet<UActorComponent*> ComponentsThatNeedPreEndOfFrameSync",),
+    "CoreUObject/Transform.hpp": ("FQuat Rotation", "FVector Translation", "FVector Scale3D"),
+}
+def verify_fixtures(snapshot, manifest):
+    prefix = "ue4ss/UE4SS_SDK/src/UE4SS_SDK/Script/"
+    for rel, markers in FIXTURES.items():
+        name = prefix + rel
+        path = snapshot / name
+        entry = manifest["files"][name]
+        if path.stat().st_size != entry["bytes"] or rt.sha(path) != entry["sha256"]:
+            raise ValueError("Fixture integrity mismatch: "+name)
+        with path.open(encoding="utf-8-sig") as f:
+            content = f.read()
+        if not all(marker in content for marker in markers):
+            raise ValueError("Missing fixture declaration: "+name)
+
 PREFIX = "[TKSDKValidator] "
 HEX64 = re.compile(r"[0-9a-f]{64}")
 
@@ -49,6 +72,7 @@ def snapshot_info(snapshot):
                 native[m[1]] = int(m[2], 16)
     if set(fields) != set(MOVEMENT) or fields != native:
         raise ValueError("Expanded CXX/native movement offsets disagree")
+    verify_fixtures(p, manifest)
     return build, digest, fields
 
 def install(exe, build, digest, fields):
@@ -97,7 +121,7 @@ def parse_log(lines, build, digest, fields):
                 current["errors"].append("Malformed or late case")
                 continue
             _, run, name, status, detail = parts
-            if run != current["header"][-1] or name not in CASES or name in current["cases"] or status not in ("PASS", "FAIL", "SKIP"):
+            if run != current["header"][-1] or name not in PHASE2_CASES or name in current["cases"] or status not in ("PASS", "FAIL", "SKIP"):
                 current["errors"].append("Unexpected or duplicate case: "+name)
             else:
                 current["cases"][name] = {"status": status, "detail": detail}
@@ -108,34 +132,37 @@ def parse_log(lines, build, digest, fields):
     if not current or not current["complete"]:
         raise ValueError("No complete latest validation run")
     h = current["header"]
-    if len(h) != 4 or h[1:3] != [build, digest] or not re.fullmatch(r"[0-9]+-[0-9]+", h[3]):
+    phase = 1 if len(h) == 4 else 2 if len(h) == 5 and h[3] == "phase2" else 0
+    if not phase or h[1:3] != [build, digest] or not re.fullmatch(r"[0-9]+-[0-9]+", h[-1]):
         raise ValueError("Report snapshot identity mismatch")
-    if current["errors"] or set(current["cases"]) != set(CASES):
+    expected_cases = CASES if phase == 1 else PHASE2_CASES
+    pending = PENDING if phase == 1 else PHASE2_PENDING
+    if current["errors"] or set(current["cases"]) != set(expected_cases):
         raise ValueError("Incomplete or malformed report: "+str(current["errors"]))
     for name, row in current["cases"].items():
-        if name in PENDING and row["status"] != "SKIP":
+        if name in pending and row["status"] != "SKIP":
             raise ValueError("Unimplemented case cannot pass: "+name)
         if name in MOVEMENT and row["status"] == "PASS":
             m = re.fullmatch(r"SDK=0x([0-9A-F]+) LIVE=0x([0-9A-F]+) value=.+", row["detail"])
             if not m or int(m[1],16) != fields[name] or int(m[2],16) != fields[name]:
                 raise ValueError("Movement evidence mismatch: "+name)
-    return {"schema": 1, "build": build, "expected_game_sha256": digest,
-            "run": h[3], "source": "local UE4SS log; not independently authenticated",
+    return {"schema": phase, "build": build, "expected_game_sha256": digest,
+            "run": h[-1], "source": "local UE4SS log; not independently authenticated",
             "cases": current["cases"]}
 
 def reports(report, dest):
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=False)
     groups = {
-        "reflection-report.json": ("character","uobject","uclass","inheritance"),
-        "properties-report.json": (*MOVEMENT,"location","rotation","scale","camera_fov","attributes","ftransform","tarray","tmap","tset"),
-        "functions-report.json": ("ufunction",),
+        "reflection-report.json": ("character","uobject","uclass","inheritance","uobject_reacquire"),
+        "properties-report.json": (*MOVEMENT,"location","rotation","scale","camera_fov","attributes","ftransform","tarray","tmap","tset","max_health"),
+        "functions-report.json": ("ufunction","ufunction_params"),
     }
     metadata = {k:v for k,v in report.items() if k != "cases"}
     def save(name, body):
         (dest/name).write_text(json.dumps(body, indent=2)+"\n", encoding="utf-8")
     for filename, ids in groups.items():
-        save(filename, {**metadata,"cases":{k:report["cases"][k] for k in ids}})
+        save(filename, {**metadata,"cases":{k:report["cases"][k] for k in ids if k in report["cases"]}})
     for name in ("native-abi-report.json","rust-ffi-report.json"):
         save(name,{**metadata,"status":"NOT_RUN","detail":"Separate native compilation/FFI probe required; no live native validation."})
     counts = {s:sum(x["status"] == s for x in report["cases"].values()) for s in ("PASS","FAIL","SKIP")}

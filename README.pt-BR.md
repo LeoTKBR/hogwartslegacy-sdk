@@ -61,3 +61,5 @@ O manifesto original permanece como referência. O verificador lê o único JMAP
 ### Validação expandida (experimental)
 
 O mantenedor relatou sucesso no smoke test local de dois offsets, escrita temporária e restauração. A validação completa da ABI continua pendente. Consulte o [TKSDKValidator](docs/SDK-VALIDATOR.md) para testes somente leitura, relatórios JSON e probes C++/Rust offline. Os novos testes ainda exigem execução local.
+
+Fase I: mantenedor reportou 14 PASS, 0 FAIL, 5 SKIP em 2026-12-17. Fase II adiciona probes de atributos, transform e containers e amplia o teste C++/Rust de layout matemático; execução local ainda pendente. Vida máxima e invalidação real de objetos não estão validadas.
