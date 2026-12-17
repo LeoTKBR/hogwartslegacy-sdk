@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+SDK-Snapshots/
+.staging-*/
+Games/
+logs.txt
+games.ini.bak
+*_sigs.txt
+*.log
+*.dmp

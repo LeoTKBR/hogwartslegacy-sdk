@@ -1,6 +1,51 @@
-# HogwartsLegacy SDK for Modding
-SDK for Hogwarts Legacy
+# Hogwarts Legacy SDK
 
-Documentation for using the SDK and modding example will come SOON
+[Português (Brasil)](README.pt-BR.md) | [Updater guide](docs/UE4SS-IMPORT.md)
 
-Note: functions address are probably wrong
+Versioned reflection snapshots for local Hogwarts Legacy mod development and the [TK Framework](https://github.com/LeoTKBR/tk-framework).
+
+## Current SDK
+
+| Field | Value |
+| --- | --- |
+| Game build | **2206568** (reported by the maintainer) |
+| Extraction | UE4SS 4.0.0, Windows / Epic Games |
+| Headers | 2,836 CXX .hpp files |
+| Object dump | 3 text chunks |
+| Executable SHA-256 | `c810361c0683eb8214e891aa582406aed8d1fe5a5fa1780063f04b431d83c9b1` |
+| Runtime / ABI verification | Not completed |
+| JMAP / native generated SDK | Not included |
+
+Browse [SDK/2206568](SDK/2206568). The original manifest is retained; the build label is supplied by the maintainer, not independently derived from the executable. The native header format is not a drop-in replacement for the legacy SDK.
+
+## Repository layout
+
+- `SDK/2206568/` — immutable native-format snapshot and manifest.
+- `SDK/legacy/` — original headers and name/object dumps, build unknown.
+- `tools/updater/` — Python importer and resource-aware desktop GUI.
+- `tools/vendor/ue4ss-4.0.0/` — maintainer-provided UE4SS distribution; verify it against upstream before use.
+- `docs/` — usage and validation guidance.
+- `AGENTS.md`, `.agents/skills/` — contributor and coding-agent instructions.
+- `.github/workflows/` — offline tests and snapshot integrity checks.
+
+## Quick start (Windows)
+
+Install Python 3.10+ with Tkinter. With a trusted UE4SS installation, load a save and run Ctrl+J and Ctrl+H separately. Wait for each dump to complete, then close the game. In this repository:
+
+```powershell
+py -3 .\update_sdk.py
+```
+
+Choose the installed ue4ss directory, enter the game build if known and import. The dark desktop UI checks required files, monitors memory, throttles I/O and can pause under RAM pressure. It creates a separate snapshot, never overwrites a published SDK. Use `--help` for CLI options.
+
+Verify the published snapshot (file integrity only):
+
+```powershell
+py -3 .\tools\verify_snapshot.py .\SDK\2206568
+```
+
+## Safety and compatibility
+
+The updater is an offline importer; it does not inject code, install DLLs, launch dumpers automatically from the GUI or enforce a memory cap on the game. Resource limits are cooperative. Leave forced asset loading disabled. Never use unverified offsets as production FFI or addresses across builds.
+
+The legacy data remains available for comparison, not ABI guarantees. Existing consumers must update paths to SDK/legacy/src or pin the earlier commit. Third-party binaries retain their upstream licensing; the repository's existing LICENSE.md is preserved. Game data and trademarks remain their respective owners' property.

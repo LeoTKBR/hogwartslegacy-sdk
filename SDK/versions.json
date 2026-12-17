@@ -1,0 +1,19 @@
+{
+  "latest": "2206568",
+  "versions": [
+    {
+      "build": "2206568",
+      "path": "SDK/2206568",
+      "backend": "ue4ss",
+      "build_source": "maintainer_reported",
+      "game_sha256": "c810361c0683eb8214e891aa582406aed8d1fe5a5fa1780063f04b431d83c9b1",
+      "runtime_validated": false
+    },
+    {
+      "build": null,
+      "path": "SDK/legacy",
+      "backend": "legacy",
+      "runtime_validated": false
+    }
+  ]
+}
