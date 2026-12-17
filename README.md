@@ -65,3 +65,5 @@ The maintainer reported a successful local two-offset smoke test, reversible wri
 Phase I: maintainer reported 14 PASS, 0 FAIL, 5 SKIP on 2026-12-17. Phase II adds attribute, transform and container probes and expands offline C++/Rust mathematical layout checks; local execution remains pending. Maximum health and actual object invalidation are not validated.
 
 Phase II: maintainer-reported 20 PASS, 0 FAIL, 2 SKIP. Phase III: 26 cases, bounded monitor and offline C/Rust contract. See [guide](docs/SDK-VALIDATOR.md). Phase III game execution and native game ABI remain pending.
+
+Phase III: maintainer-reported 24 PASS, 0 FAIL, 2 SKIP and monitor 20/20. Phase IV: F12 reflected capture, Rust reader with C ABI, and experimental C++ adapter. See [Phase IV guide](tools/native_bridge/PHASE-IV.md). Native game ABI and phase-IV execution remain pending.

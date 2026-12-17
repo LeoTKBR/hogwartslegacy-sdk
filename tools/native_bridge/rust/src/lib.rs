@@ -1,4 +1,5 @@
-//! Offline copied-value contract. No live engine objects or offsets.
+//! Copied-value contract. No live engine objects or offsets.
+pub mod capture;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct SnapshotV1 {

@@ -187,7 +187,7 @@ def main():
             if not args.game_exe or args.output:
                 ap.error("--install requires --game-exe and does not accept --output")
             print("Installed",install(args.game_exe,build,digest,fields))
-            print("Local save: Ctrl+Alt+F9 validation; Ctrl+Alt+F11 bounded monitor. Read-only; no multiplayer.")
+            print("Local save: Ctrl+Alt+F9 validation; Ctrl+Alt+F11 bounded monitor; Ctrl+Alt+F12 phase IV bridge capture. Read-only; no multiplayer.")
         else:
             if args.game_exe:
                 ap.error("--game-exe is only for installation")

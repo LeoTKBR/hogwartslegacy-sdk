@@ -300,22 +300,32 @@ local function readPawn()
 end
 local function scan(p,w,m)
     if type(FindObjects)~="function" then return "SKIP",0,0,0,"FindObjects unavailable" end
-    local found=FindObjects(SCAN_CAP,"Biped_Character",nil,0,0,false)
+    local characterClass=StaticFindObject("/Script/Engine.Character")
+    if not valid(characterClass) then return "SKIP",0,0,0,"Character class not loaded" end
+    local excluded=EObjectFlags and EObjectFlags.RF_ClassDefaultObject or 0
+    local found=FindObjects(SCAN_CAP,"Character",nil,0,excluded,false)
     if not found then return "SKIP",0,0,0,"No sample returned" end
     local set,n,examined={},0,0
+    local rejected={invalid=0,self=0,default=0,world=0,range=0,nonfinite=0}
     local origin=p:K2_GetActorLocation()
     for _,obj in ipairs(found) do
         examined=examined+1
         if examined>SCAN_CAP then break end
-        if valid(obj) and obj:GetAddress()~=p:GetAddress() then
+        if not valid(obj) or not obj:IsA(characterClass) then rejected.invalid=rejected.invalid+1
+        elseif obj:GetAddress()==p:GetAddress() then rejected.self=rejected.self+1
+        else
             local name=obj:GetFullName()
-            if not name:find("Default__",1,true) then
+            if name:find("Default__",1,true) then rejected.default=rejected.default+1
+            else
                 local ow=obj:GetWorld()
-                if valid(ow) and ow:GetAddress()==w:GetAddress() then
+                if not valid(ow) or ow:GetAddress()~=w:GetAddress() then rejected.world=rejected.world+1
+                else
                     local pos=obj:K2_GetActorLocation()
-                    if finite(pos.X) and finite(pos.Y) and finite(pos.Z) then
+                    if not (finite(pos.X) and finite(pos.Y) and finite(pos.Z)) then rejected.nonfinite=rejected.nonfinite+1
+                    else
                         local d=(pos.X-origin.X)^2+(pos.Y-origin.Y)^2+(pos.Z-origin.Z)^2
-                        if d<=10000^2 and not set[name] then set[name]=true; n=n+1 end
+                        if d>10000^2 then rejected.range=rejected.range+1
+                        elseif not set[name] then set[name]=true; n=n+1 end
                     end
                 end
             end
@@ -329,7 +339,7 @@ local function scan(p,w,m)
     local baseline=m.previous==nil
     m.previous=set
     local status=n==0 and "SKIP" or "PASS"
-    return status,n,added,removed, "examined="..math.min(examined,SCAN_CAP).." baseline="..tostring(baseline).." sampled only; not lifecycle proof"
+    return status,n,added,removed,string.format("examined=%d baseline=%s class=Character invalid=%d self=%d default=%d otherWorld=%d outsideRadius=%d nonfinite=%d limited=%s sampled only",math.min(examined,SCAN_CAP),tostring(baseline),rejected.invalid,rejected.self,rejected.default,rejected.world,rejected.range,rejected.nonfinite,tostring(examined>=SCAN_CAP))
 end
 local function sample(m)
     if monitor~=m then return end
@@ -372,4 +382,43 @@ if IsKeyBindRegistered and IsKeyBindRegistered(Key.F11,keys) then
 else
     RegisterKeyBind(Key.F11,keys,function() ExecuteInGameThread(toggleMonitor) end)
     monitorLog("Ctrl+Alt+F11 start/stop; 20 samples at 500 ms game-thread delay")
+end
+
+
+-- Phase IV: copied values via proven reflection calls, not native memory.
+local function captureBridge()
+    local function emit(s) print("[TKSDKBridge] "..s.."\n") end
+    if busy or monitor then emit("BUSY"); return end
+    busy=true
+    sequence=sequence+1
+    local id=tostring(os.time()).."-"..tostring(sequence)
+    emit("BEGIN|"..build.."|"..hash.."|"..id)
+    local ok,err=pcall(function()
+        local p,w=readPawn()
+        local cls=StaticFindObject("/Script/Phoenix.Biped_Player")
+        assert(valid(cls) and p:IsA(cls),"Local pawn is not a Biped_Player")
+        local t,v=p:GetTransform(),p:GetVelocity()
+        local l,q=t.Translation,t.Rotation
+        local vals={l.X,l.Y,l.Z,q.X,q.Y,q.Z,q.W,v.X,v.Y,v.Z,p:GetHealth(),p:GetFocus()}
+        local norm=0
+        for i=1,12 do
+            assert(finite(vals[i]) and math.abs(vals[i])<=3.402823e38,"Invalid scalar "..i)
+            if i>=4 and i<=7 then norm=norm+vals[i]^2 end
+        end
+        assert(math.abs(norm-1)<=0.01 and vals[11]>=0,"Invalid quaternion/health")
+        local fields={}
+        for i=1,12 do fields[i]=string.format("%.9g",vals[i]) end
+        local p2,w2=readPawn()
+        assert(p:GetAddress()==p2:GetAddress() and w:GetAddress()==w2:GetAddress(),"Identity changed during capture")
+        emit("SNAPSHOT|"..id.."|"..tostring(sequence).."|"..table.concat(fields,"|"))
+    end)
+    busy=false
+    if ok then emit("END|"..id.."|COMPLETE")
+    else emit("END|"..id.."|FAIL|"..clean(err)) end
+end
+if IsKeyBindRegistered and IsKeyBindRegistered(Key.F12,keys) then
+    log("Bridge hotkey conflict: Ctrl+Alt+F12")
+else
+    RegisterKeyBind(Key.F12,keys,function() ExecuteInGameThread(captureBridge) end)
+    log("Phase IV capture: Ctrl+Alt+F12; copied values to UE4SS log")
 end

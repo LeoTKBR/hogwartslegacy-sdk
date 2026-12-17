@@ -78,3 +78,12 @@ See tools/native_bridge/README.md. A versioned copied-value C ABI and Rust consu
 run without game headers. This tests interoperability only; no live UE4SS adapter, object
 lifetime guarantee, memory reads or TK-Framework integration are claimed. The existing
 Windows native SDK layout probe remains separate and requires matching dependencies.
+
+
+## Maintainer-reported phase III evidence — 2026-12-17
+
+F9 run 1797549298-1: 24 PASS, 0 FAIL, 2 SKIP; controlled hook observed one call and unregistration reported. F11 run 1797549693-1: COMPLETE 20/20 samples; five scans skipped (five candidates each, zero eligible nearby characters). CPU times from screenshot: 3–20 ms, mean 5.45 ms. Screenshots, not independent execution or authenticated raw logs.
+
+## Phase IV
+
+See [Phase IV guide](../tools/native_bridge/PHASE-IV.md). F12 exports a single real reflected player snapshot to the log; a Rust executable validates it through the C++ contract. F9 remains schema phase3. F11 broadens discovery to Character with bounded rejection diagnostics. The opt-in generated-header C++ adapter is a compile-only scaffold pending a validated UE4SS host and live native tests. No direct native game access is established.
