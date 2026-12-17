@@ -22,3 +22,30 @@ jobs:
       - run: sed -e 's/@SPEED_OFFSET@/428/g' -e 's/@CROUCH_OFFSET@/432/g' -e 's/@WRITE_ENABLED@/false/g' tools/runtime/TKSDKSmokeTest/main.lua | luac5.4 -p -
       - run: python -m py_compile tools/sdk_validator.py
       - run: sed -e 's/@OFFSETS@/{MaxWalkSpeed=428,MaxWalkSpeedCrouched=432,GravityScale=368,JumpZVelocity=376,MaxStepHeight=372}/g' -e 's/@BUILD@/2206568/g' -e 's/@HASH@/test/g' tools/runtime/TKSDKValidator/main.lua | luac5.4 -p -
+      - run: python -m py_compile tools/monitor_report.py
+  bridge-contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test Linux C++ and Rust
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S tools/native_bridge -B build/native-bridge -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native-bridge
+          ctest --test-dir build/native-bridge --output-on-failure
+          TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo test --manifest-path tools/native_bridge/rust/Cargo.toml
+      - name: Build and test Windows C++ and Rust
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S tools/native_bridge -B build/native-bridge -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/native-bridge --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build/native-bridge -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:TK_BRIDGE_LIB_DIR = (Resolve-Path build/native-bridge/Release).Path
+          cargo test --manifest-path tools/native_bridge/rust/Cargo.toml --target x86_64-pc-windows-msvc

@@ -345,10 +345,11 @@ local function sample(m)
         assert(finite(l.X) and finite(l.Y) and finite(l.Z) and finite(v.X) and finite(v.Y) and finite(v.Z),"Nonfinite sample")
         local speed=math.sqrt(v.X^2+v.Y^2+v.Z^2)
         assert(finite(speed),"Invalid speed")
-        m.samples=m.samples+1
+        local index=m.samples+1
         local scanStatus,n,added,removed,detail="NOT_RUN",0,0,0,""
-        if m.samples==1 or m.samples%5==0 then scanStatus,n,added,removed,detail=scan(p,w,m) end
+        if index==1 or index%5==0 then scanStatus,n,added,removed,detail=scan(p,w,m) end
         local ms=(os.clock()-start)*1000
+        m.samples=index
         monitorLog(string.format("SAMPLE|%s|%d|%.6f|%.6g|%.6g|%.6g|%.6g|%s|%d|%d|%d|%s",m.id,m.samples,ms,l.X,l.Y,l.Z,speed,scanStatus,n,added,removed,clean(detail)))
         if m.samples>=SAMPLE_COUNT then finish(m,"COMPLETE","Bounded sampling complete"); return end
         local handle=ExecuteInGameThreadWithDelay(INTERVAL,function() sample(m) end)
