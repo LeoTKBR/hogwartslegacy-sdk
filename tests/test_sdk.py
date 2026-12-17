@@ -80,3 +80,44 @@ class GeneratorTests(unittest.TestCase):
             (p/'ue4ss/UE4SS-settings.ini').write_text('[Debug]\nGuiConsoleEnabled = 1\nToggleGuiKey = F12\n')
             with self.assertRaises(ValueError):
                 u.ue4ss_gui_key(p/'HogwartsLegacy.exe')
+
+
+class DesktopTests(unittest.TestCase):
+    def test_translations(self):
+        d = load('desktop', ROOT/'tools/updater/desktop.py')
+        for key, pair in d.STRINGS.items():
+            self.assertEqual(len(pair),2,key)
+            self.assertTrue(all(pair),key)
+            self.assertEqual(d.translate(key,'en-US'),pair[1])
+        for key in d.BUDGET_KEYS + d.PATH_KEYS:
+            self.assertIn('tip_'+key,d.STRINGS)
+
+    def test_args(self):
+        d = load('desktop', ROOT/'tools/updater/desktop.py')
+        args=d.build_args(['a','b','c','d'],'ue4ss','2206568',d.PROFILES['auto'])
+        self.assertIn('--wait-ram-seconds',args)
+        self.assertIn('2206568',args)
+        with self.assertRaises(ValueError):
+            d.build_args(['a','b','c','d'],'ue4ss','bad',d.PROFILES['auto'])
+        with self.assertRaises(ValueError):
+            d.build_args(['a','b','c','d'],'ue4ss','', (99,0,0,2048,2,50,120))
+
+    def test_diagnostics(self):
+        d = load('desktop', ROOT/'tools/updater/desktop.py')
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            game=p/'game'/'HogwartsLegacy.exe'
+            game.parent.mkdir()
+            game.write_bytes(b'x')
+            repo=p/'repo'
+            (repo/'SDK').mkdir(parents=True)
+            raw=game.parent/'ue4ss'
+            (raw/'CXXHeaderDump').mkdir(parents=True)
+            paths=[str(x) for x in (game,repo,raw,p/'output')]
+            self.assertFalse(d.import_ready(d.diagnostics(paths,'ue4ss',''),'ue4ss'))
+            (raw/'UE4SS_ObjectDump.txt').write_bytes(b'x')
+            (raw/'CXXHeaderDump'/'Engine.hpp').write_bytes(b'x')
+            self.assertTrue(d.import_ready(d.diagnostics(paths,'ue4ss','2206568'),'ue4ss'))
+            self.assertFalse(d.import_ready(d.diagnostics(paths,'ue4ss','bad'),'ue4ss'))
+            paths[-1]=str(repo/'output')
+            self.assertFalse(d.import_ready(d.diagnostics(paths,'ue4ss',''),'ue4ss'))

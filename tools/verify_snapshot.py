@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 
-def verify(root):
+def verify(root, checkpoint=lambda: None):
     root = Path(root).resolve()
     manifest = json.loads((root/'manifest.json').read_text(encoding='utf-8'))
     if manifest.get('backend') != 'ue4ss':
@@ -14,6 +14,7 @@ def verify(root):
         raise ValueError('Empty manifest')
     errors = []
     for name, entry in files.items():
+        checkpoint()
         rel = PurePosixPath(name)
         p = root.joinpath(*rel.parts)
         if rel.is_absolute() or '..' in rel.parts or not p.resolve().is_relative_to(root):
@@ -28,6 +29,7 @@ def verify(root):
         h = hashlib.sha256()
         with p.open('rb') as f:
             for b in iter(lambda: f.read(1024*1024), b''):
+                checkpoint()
                 h.update(b)
         if h.hexdigest() != entry['sha256']:
             errors.append(f'Hash mismatch: {name}')

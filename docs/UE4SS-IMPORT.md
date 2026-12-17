@@ -15,3 +15,7 @@ See https://docs.ue4ss.com/ for upstream usage. GUI and real game compatibility 
 ## Open the native SDK Generator from Python (Windows)
 
 Use **Abrir UE4SS / SDK Generator** while the game is running. Enable GuiConsoleEnabled and GuiConsoleVisible in the installed INI first and restart the game. The button verifies the selected executable path, focuses an existing visible UE4SS window if possible, or focuses the game and sends the configured Ctrl+key GUI toggle (default Ctrl+O). It does not verify that the toggle opened the UI, select the Dumpers tab or start a dump. If Windows blocks focus/input, use the shortcut manually. Click Dumpers > Generate SDK, wait for completion, then close the game and import. The importer detects the default UE4SS_SDK directory. No binaries or game settings are changed by this button. Windows live UI behavior requires local testing.
+
+## Bilingual desktop
+
+Overview shows file-presence checks and the workflow; Import holds paths and build; Validation verifies a selected native snapshot; Activity offers copy, clear and save log; Settings contains profiles and advanced limits. Language and theme can be switched immediately; hover or focus a field/button to see its contextual help. Backend logs remain in their original language. Validation uses the resource guard and supports cooperative cancellation. No in-game extraction automation is added by this UI change.

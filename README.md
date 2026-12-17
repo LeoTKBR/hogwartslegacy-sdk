@@ -49,3 +49,7 @@ py -3 .\tools\verify_snapshot.py .\SDK\2206568
 The updater is an offline importer; it does not inject code, install DLLs, launch dumpers automatically from the GUI or enforce a memory cap on the game. Resource limits are cooperative. Leave forced asset loading disabled. Never use unverified offsets as production FFI or addresses across builds.
 
 The legacy data remains available for comparison, not ABI guarantees. Existing consumers must update paths to SDK/legacy/src or pin the earlier commit. Third-party binaries retain their upstream licensing; the repository's existing LICENSE.md is preserved. Game data and trademarks remain their respective owners' property.
+
+### Desktop experience
+
+The updater now has Overview, Import, Validation, Activity and Settings tabs, instant PT-BR / EN-US switching, dark/light themes and contextual hover/focus tooltips. Overview checks file presence; Validation checks the snapshot manifest using SHA-256 and size. Use Open UE4SS / SDK Generator to reach the native UI, then generate the dumps manually. The importer does not perform runtime/ABI validation or generate dumps itself.

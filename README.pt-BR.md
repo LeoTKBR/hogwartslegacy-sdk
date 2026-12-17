@@ -49,3 +49,7 @@ py -3 .\tools\verify_snapshot.py .\SDK\2206568
 O updater importa arquivos offline, não injeta código, não instala DLLs, não executa dumpers automaticamente pela interface e não controla o consumo de RAM do jogo. As travas são cooperativas. Não force o carregamento de todos os assets. Não utilize offsets não verificados em FFI de produção.
 
 O SDK legado permanece disponível para comparação. Consumidores antigos precisam apontar para SDK/legacy/src ou fixar o commit anterior. A licença existente foi preservada; componentes de terceiros mantêm suas licenças originais. Dados e marcas do jogo pertencem aos respectivos titulares.
+
+### Interface desktop
+
+O updater possui abas Visão geral, Importação, Validação, Atividade e Configurações, troca imediata PT-BR / EN-US, temas claro/escuro e dicas contextuais por hover ou foco. O diagnóstico confirma presença de arquivos; a validação compara SHA-256 e tamanho com o manifesto. Use Abrir UE4SS / SDK Generator para acessar a interface nativa e gerar os dumps manualmente. O importador não realiza validação de runtime/ABI nem gera os dumps sozinho.
