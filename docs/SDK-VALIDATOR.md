@@ -87,3 +87,7 @@ F9 run 1797549298-1: 24 PASS, 0 FAIL, 2 SKIP; controlled hook observed one call 
 ## Phase IV
 
 See [Phase IV guide](../tools/native_bridge/PHASE-IV.md). F12 exports a single real reflected player snapshot to the log; a Rust executable validates it through the C++ contract. F9 remains schema phase3. F11 broadens discovery to Character with bounded rejection diagnostics. The opt-in generated-header C++ adapter is a compile-only scaffold pending a validated UE4SS host and live native tests. No direct native game access is established.
+
+## Phase IV-B evidence and host
+
+Maintainer screenshots: monitor run 1797550571-1 COMPLETE 20 samples, all five scans PASS, 8–12 nearby candidates; seven F12 captures sequences 2–8 COMPLETE. The 81 ms initial sample remains a profiling concern. See [IV-B guide](../tools/native_bridge/PHASE-IV-B.md) for portable replay, one-command Windows verification and experimental optional C++ host. Native game ABI remains NOT_VALIDATED.

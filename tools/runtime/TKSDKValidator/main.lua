@@ -422,3 +422,65 @@ else
     RegisterKeyBind(Key.F12,keys,function() ExecuteInGameThread(captureBridge) end)
     log("Phase IV capture: Ctrl+Alt+F12; copied values to UE4SS log")
 end
+
+
+-- IV-B: optional native C++ host comparison. Native host is never auto-installed.
+local function compareNative()
+    local function emit(s) print("[TKSDKNative] "..s.."\n") end
+    if busy or monitor then emit("BUSY"); return end
+    if type(TKSDKNativeCaptureV1)~="function" then emit("SKIP|Native host not installed/registered"); return end
+    busy=true
+    sequence=sequence+1
+    local id=tostring(os.time()).."-"..tostring(sequence)
+    emit("BEGIN|"..build.."|"..hash.."|"..id)
+    local ok,err=pcall(function()
+        local p,w=readPawn()
+        local pc=p:GetController()
+        assert(valid(pc) and pc:IsLocalController(),"Invalid local controller")
+        local function path(o)
+            local name=o:GetFullName():match("^%S+%s+(.+)$")
+            assert(name and #name<=1024,"Invalid object path")
+            return name
+        end
+        local function reflected()
+            local t,v=p:GetTransform(),p:GetVelocity()
+            local l,q=t.Translation,t.Rotation
+            return {l.X,l.Y,l.Z,q.X,q.Y,q.Z,q.W,v.X,v.Y,v.Z,p:GetHealth(),p:GetFocus()}
+        end
+        local a=reflected()
+        local result=TKSDKNativeCaptureV1(path(pc),path(p))
+        assert(type(result)=="string" and result:sub(1,3)=="OK|",tostring(result))
+        local b={}
+        for token in result:sub(4):gmatch("[^|]+") do b[#b+1]=tonumber(token) or math.huge end
+        assert(#b==12,"Wrong native field count")
+        local c=reflected()
+        local p2,w2=readPawn()
+        assert(p:GetAddress()==p2:GetAddress() and w:GetAddress()==w2:GetAddress(),"Identity changed")
+        local function agree(x,y)
+            local dot=0
+            for i=4,7 do dot=dot+x[i]*y[i] end
+            local sign=dot<0 and -1 or 1
+            for i=1,12 do
+                assert(finite(x[i]) and finite(y[i]),"Nonfinite comparison")
+                local tol=i<=3 and 0.5 or i<=7 and 0.001 or 0.05
+                local value=i>=4 and i<=7 and y[i]*sign or y[i]
+                if math.abs(x[i]-value)>tol then return false,i end
+            end
+            return true
+        end
+        local stable,field=agree(a,c)
+        if not stable then return "SKIP|Reflection changed during capture field="..field end
+        local same,mismatch=agree(a,b)
+        assert(same,"Native/reflection mismatch field="..tostring(mismatch))
+        emit("VALUES|"..id.."|"..result:sub(4))
+        return "PASS|12 scalar fields agree (quaternion sign equivalent)"
+    end)
+    busy=false
+    emit("END|"..id.."|"..(ok and err or ("FAIL|"..clean(err))))
+end
+if IsKeyBindRegistered and IsKeyBindRegistered(Key.F10,keys) then
+    log("Native comparison hotkey conflict: Ctrl+Alt+F10")
+else
+    RegisterKeyBind(Key.F10,keys,function() ExecuteInGameThread(compareNative) end)
+    log("IV-B: Ctrl+Alt+F10 optional native/reflection comparison")
+end

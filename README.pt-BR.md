@@ -67,3 +67,5 @@ Fase I: mantenedor reportou 14 PASS, 0 FAIL, 5 SKIP em 2026-12-17. Fase II adici
 Fase II: 20 PASS, 0 FAIL, 2 SKIP relatados pelo mantenedor. Fase III: 26 casos, monitor limitado e contrato C/Rust offline. Veja [guia](docs/SDK-VALIDATOR.md). Runtime da Fase III e ABI nativa do jogo ainda pendentes.
 
 Fase III: mantenedor reportou 24 PASS, 0 FAIL, 2 SKIP e monitor 20/20. Fase IV: captura F12 por reflection, leitor Rust com C ABI e adaptador C++ experimental. Consulte [guia da Fase IV](tools/native_bridge/PHASE-IV.md). ABI nativa e execução da Fase IV pendentes.
+
+Fase IV-B: sete capturas relatadas pelo mantenedor, replay Rust/C++ e script de testes, host UE4SS experimental com comparação opcional F10. Consulte [guia](tools/native_bridge/PHASE-IV-B.md). Compilação e execução do host nativo ainda pendentes.
