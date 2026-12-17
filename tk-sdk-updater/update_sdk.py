@@ -19,11 +19,150 @@ FIELD = re.compile(r'^\s*(.*?)\s*;\s*//\s*(0x[0-9a-f]+)\s*\((0x[0-9a-f]+)\)', re
 RVA = re.compile(r'@\s*game\+(0x[0-9a-f]+)', re.I)
 MIB = 1024 * 1024
 
+class ResourceStop(ValueError):
+    """Cooperative cancellation or resource budget exceeded."""
+
+
+def memory_info():
+    """Return total RAM, available RAM and current process private/RSS bytes."""
+    if sys.platform == 'win32':
+        import ctypes as c
+        from ctypes import wintypes as w
+        class Status(c.Structure):
+            _fields_ = [('length', w.DWORD), ('load', w.DWORD)] + [
+                (name, c.c_ulonglong) for name in
+                ('total', 'available', 'total_page', 'available_page',
+                 'total_virtual', 'available_virtual', 'extended_virtual')]
+        class Counters(c.Structure):
+            _fields_ = [('cb', w.DWORD), ('faults', w.DWORD)] + [
+                (name, c.c_size_t) for name in
+                ('peak_working', 'working', 'quota_peak_paged', 'quota_paged',
+                 'quota_peak_nonpaged', 'quota_nonpaged', 'pagefile',
+                 'peak_pagefile', 'private')]
+        s, p = Status(), Counters()
+        s.length, p.cb = c.sizeof(s), c.sizeof(p)
+        kernel = c.WinDLL('kernel32', use_last_error=True)
+        psapi = c.WinDLL('psapi', use_last_error=True)
+        kernel.GlobalMemoryStatusEx.argtypes = [c.POINTER(Status)]
+        kernel.GlobalMemoryStatusEx.restype = w.BOOL
+        kernel.GetCurrentProcess.restype = w.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [w.HANDLE, c.POINTER(Counters), w.DWORD]
+        psapi.GetProcessMemoryInfo.restype = w.BOOL
+        if not kernel.GlobalMemoryStatusEx(c.byref(s)):
+            raise OSError('GlobalMemoryStatusEx failed')
+        if not psapi.GetProcessMemoryInfo(kernel.GetCurrentProcess(), c.byref(p), p.cb):
+            raise OSError('GetProcessMemoryInfo failed')
+        return s.total, s.available, max(p.private, p.working)
+    if sys.platform.startswith('linux'):
+        with open('/proc/meminfo', encoding='ascii') as f:
+            m = {line.split(':', 1)[0]: int(line.split()[1])*1024
+                 for line in f if line.startswith(('MemTotal:', 'MemAvailable:'))}
+        with open('/proc/self/status', encoding='ascii') as f:
+            rss = next(int(line.split()[1])*1024 for line in f if line.startswith('VmRSS:'))
+        return m['MemTotal'], m['MemAvailable'], rss
+    raise OSError('Resource monitoring supported on Windows and Linux only')
+
+
+def existing_parent(path):
+    p = Path(path).resolve()
+    while not p.exists() and p != p.parent:
+        p = p.parent
+    return p
+
+
+class ResourceGuard:
+    def __init__(self, out, ram_percent=80, reserve_mib=0, process_mib=0,
+                 disk_mib=2048, io_delay_ms=2, cancel=None):
+        if not 50 <= ram_percent <= 95 or not 0 <= reserve_mib <= 65536:
+            raise ValueError('Invalid RAM budget (50-95%, reserve 0-65536 MiB)')
+        if not 0 <= process_mib <= 65536 or disk_mib < 256 or not 0 <= io_delay_ms <= 100:
+            raise ValueError('Invalid process, disk or I/O budget')
+        total, _, _ = memory_info()
+        self.out = Path(out)
+        self.ram_percent = ram_percent
+        self.reserve = (reserve_mib*MIB if reserve_mib else max(512*MIB, int(total*.10)))
+        self.process_limit = (process_mib*MIB if process_mib else
+                              min(1024*MIB, max(256*MIB, int(total*.08))))
+        self.disk_reserve = disk_mib*MIB
+        self.delay = io_delay_ms / 1000
+        self.cancel = cancel
+        self.last = 0.0
+
+    def check(self, force=False, need=0, io=False):
+        if self.cancel is not None and self.cancel.is_set():
+            raise ResourceStop('Cancelled by user; incomplete staging discarded')
+        if io and self.delay:
+            time.sleep(self.delay)
+        now = time.monotonic()
+        if not force and now-self.last < .25:
+            return
+        total, avail, used = memory_info()
+        free = shutil.disk_usage(existing_parent(self.out)).free
+        self.last = now
+        if avail < self.reserve or (total-avail)*100 > total*self.ram_percent:
+            raise ResourceStop(f'System RAM budget exceeded: {avail//MIB} MiB available')
+        if used > self.process_limit:
+            raise ResourceStop(f'Python memory budget exceeded: {used//MIB} MiB')
+        if free < self.disk_reserve + need:
+            raise ResourceStop(f'Insufficient disk: {free//MIB} MiB free; need {(self.disk_reserve+need)//MIB} MiB')
+
+
+GUARD = None
+BLOCK = MIB
+MAX_LINE = 4*MIB
+MAX_FILES = 100000
+
+
+def checkpoint(force=False, need=0, io=False):
+    if GUARD is not None:
+        GUARD.check(force=force, need=need, io=io)
+
+
+def guarded_files(iterator):
+    for i, p in enumerate(iterator):
+        checkpoint()
+        if i >= MAX_FILES:
+            raise ResourceStop('Too many paths in dump; limit 100000')
+        yield p
+
+
+def copy_bounded(src, dst):
+    with src.open('rb') as f, dst.open('wb') as g:
+        while True:
+            checkpoint(io=True)
+            data = f.read(BLOCK)
+            if not data:
+                break
+            g.write(data)
+
+
+def bounded_lines(f):
+    while True:
+        checkpoint()
+        line = f.readline(MAX_LINE+1)
+        if not line:
+            return
+        if len(line) > MAX_LINE:
+            raise ResourceStop('Input line exceeds 4 MiB safety limit')
+        yield line
+
+
+def preflight(paths):
+    size = 0
+    for p in paths:
+        checkpoint()
+        size += p.stat().st_size
+    checkpoint(force=True, need=size + max(64*MIB, size//20))
+    print(f'Input size: {size/MIB:.1f} MiB; resource checks enabled', flush=True)
+
+
+
 
 def sha(path):
     h = hashlib.sha256()
     with path.open('rb') as f:
-        for b in iter(lambda: f.read(4*MIB), b''):
+        for b in iter(lambda: f.read(BLOCK), b''):
+            checkpoint(io=True)
             h.update(b)
     return h.hexdigest()
 
@@ -35,7 +174,7 @@ def unique(items, label):
 
 
 def discover(root):
-    names = unique(sorted(p for p in root.rglob('*') if p.is_file() and p.name.lower() in ('namesdump.txt','names.txt')), 'Names dump')
+    names = unique(sorted(p for p in guarded_files(root.rglob('*')) if p.is_file() and p.name.lower() in ('namesdump.txt','names.txt')), 'Names dump')
     plain = [p for p in names.parent.iterdir() if p.is_file() and p.name.lower() in ('objectsdump.txt','objects.txt')]
     parts = sorted((p for p in names.parent.iterdir() if p.is_file() and PART.fullmatch(p.name)), key=lambda p: int(PART.fullmatch(p.name)[1]))
     if plain and parts:
@@ -45,7 +184,7 @@ def discover(root):
         raise ValueError('Objects dump missing')
     if parts and [int(PART.fullmatch(p.name)[1]) for p in parts] != list(range(len(parts))):
         raise ValueError('Object dump parts must be consecutive starting at 00')
-    headers = sorted(p for p in names.parent.rglob('*.h') if HEADER.search(p.name))
+    headers = sorted(p for p in guarded_files(names.parent.rglob('*.h')) if HEADER.search(p.name))
     if not headers:
         raise ValueError('No legacy-format SDK headers found alongside dump')
     if len({p.name.casefold() for p in headers}) != len(headers):
@@ -67,7 +206,7 @@ def split_objects(inputs, dst, limit):
     try:
         for src in inputs:
             with src.open('rb') as f:
-                for line in f:
+                for line in bounded_lines(f):
                     if len(line) > limit:
                         raise ValueError('Object dump contains a line exceeding chunk size')
                     if out is None or size + len(line) > limit:
@@ -88,7 +227,7 @@ def parse_header(path):
     """Best-effort parser for the repository's comment syntax; not a C++ parser."""
     types, current, previous, duplicates = {}, None, '', []
     with path.open('r', encoding='utf-8-sig', errors='replace') as f:
-        for raw in f:
+        for raw in bounded_lines(f):
             line = raw.rstrip()
             m = SIZE.match(line)
             if m:
@@ -114,7 +253,7 @@ def parse_header(path):
 
 def index_headers(paths):
     files, layouts, issues = {}, {}, []
-    for p in paths:
+    for p in guarded_files(paths):
         files[p.name] = sha(p)
         types, duplicates = parse_header(p)
         if duplicates:
@@ -136,7 +275,12 @@ def layout_only(data):
 
 
 def write_json(p, value):
-    p.write_text(json.dumps(value,indent=2,ensure_ascii=True)+'\n', encoding='utf-8')
+    with p.open('w', encoding='utf-8') as f:
+        for i, piece in enumerate(json.JSONEncoder(indent=2, ensure_ascii=True).iterencode(value)):
+            if i % 128 == 0:
+                checkpoint()
+            f.write(piece)
+        f.write('\n')
 
 
 
@@ -150,7 +294,7 @@ def import_ue4ss(a, exe, repo, raw, out):
     cxx = raw / 'CXXHeaderDump'
     if not obj.is_file() or obj.stat().st_size == 0:
         raise ValueError('Missing/empty UE4SS_ObjectDump.txt; use Ctrl+J in game')
-    headers = sorted(p for p in cxx.rglob('*.hpp') if p.is_file())
+    headers = sorted(p for p in guarded_files(cxx.rglob('*.hpp')) if p.is_file())
     if not headers or not any(p.name.lower() == 'engine.hpp' for p in headers):
         raise ValueError('Missing CXXHeaderDump/Engine.hpp; use Ctrl+H and let the dump finish')
     if any(p.stat().st_size == 0 for p in headers):
@@ -163,22 +307,23 @@ def import_ue4ss(a, exe, repo, raw, out):
     sdk = a.sdk_dir.resolve() if a.sdk_dir else exe.parent / 'UE4SS_SDK'
     if a.sdk_dir and not sdk.is_dir():
         raise ValueError(f'Explicit SDK directory not found: {sdk}')
-    sdk_files = sorted(p for p in sdk.rglob('*') if p.is_file()) if sdk.is_dir() else []
+    sdk_files = sorted(p for p in guarded_files(sdk.rglob('*')) if p.is_file()) if sdk.is_dir() else []
     if sdk_files and (out == sdk or out.is_relative_to(sdk) or sdk.is_relative_to(out)):
         raise ValueError('Keep output separate from UE4SS_SDK')
     if sdk_files and not any(p.suffix.lower() in ('.h', '.hpp') for p in sdk_files):
         raise ValueError('UE4SS_SDK contains no headers')
     inputs = [obj, *headers, *jmaps, *sdk_files]
+    preflight(inputs)
     before = {p: (p.stat().st_size, p.stat().st_mtime_ns) for p in inputs}
     if any(p.is_symlink() for p in inputs):
         raise ValueError('Unexpected symlink in dump')
     # Validate a sample against the documented UE4SS ObjectDumper format.
-    sample = []
+    sample_count = 0
     with obj.open('r', encoding='utf-8-sig', errors='replace') as f:
-        for _, line in zip(range(2000), f):
+        for _, line in zip(range(2000), bounded_lines(f)):
             if re.match(r'^\s*\[[0-9A-Fa-f]+\]\s+\S+\s+\S+', line):
-                sample.append(line)
-    if not sample:
+                sample_count += 1
+    if not sample_count:
         raise ValueError('Object dump does not contain recognizable UE4SS records')
     print('Fingerprinting client and staging UE4SS artifacts...', flush=True)
     game_hash = sha(exe)
@@ -193,13 +338,13 @@ def import_ue4ss(a, exe, repo, raw, out):
         for p in headers:
             dest = native / 'CXXHeaderDump' / p.relative_to(cxx)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(p, dest)
+            copy_bounded(p, dest)
         for p in jmaps:
-            shutil.copyfile(p, native / p.name)
+            copy_bounded(p, native / p.name)
         for p in sdk_files:
             dest = native / 'UE4SS_SDK' / p.relative_to(sdk)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(p, dest)
+            copy_bounded(p, dest)
         # Keep native object syntax and separate chunks from legacy ObjectsDump files.
         parts = native / 'ObjectDump'
         parts.mkdir()
@@ -214,7 +359,12 @@ def import_ue4ss(a, exe, repo, raw, out):
                  for p in sorted(native.rglob('*')) if p.is_file()}
         previous = None
         if a.previous:
-            old = json.loads((a.previous.resolve() / 'manifest.json').read_text(encoding='utf-8'))
+            old_path = a.previous.resolve() / 'manifest.json'
+            if old_path.stat().st_size > 32*MIB:
+                raise ResourceStop('Previous manifest exceeds 32 MiB')
+            checkpoint(force=True)
+            old = json.loads(old_path.read_text(encoding='utf-8'))
+            checkpoint(force=True)
             if old.get('backend') != 'ue4ss':
                 raise ValueError('--previous must be a UE4SS snapshot')
             previous = delta(old['files'], files)
@@ -232,12 +382,15 @@ def import_ue4ss(a, exe, repo, raw, out):
             'jmap_available': bool(jmaps), 'native_sdk_available': bool(sdk_files),
             'files': files
         })
+        checkpoint(force=True)
         stage.rename(target)
     print(f'Staged UE4SS snapshot: {target}\nHeaders: {len(headers)}; object chunks: {count}')
     print('No legacy files replaced. Native layouts and build provenance require verification.')
 
 
-def main():
+def main(argv=None, cancel=None):
+    global GUARD
+    GUARD = None
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--backend', choices=('legacy','ue4ss'), default='legacy')
     ap.add_argument('--sdk-dir', type=Path, help='Optional UE4SS_SDK directory')
@@ -249,8 +402,17 @@ def main():
     ap.add_argument('--out', required=True, type=Path, help='Parent directory for a new staged snapshot, outside repo and raw dump')
     ap.add_argument('--chunk-mib', type=int, default=50)
     ap.add_argument('--min-header-ratio', type=float, default=0.75, help='Reject suspiciously incomplete snapshots relative to baseline')
-    a = ap.parse_args()
+    ap.add_argument('--max-ram-percent', type=int, default=80)
+    ap.add_argument('--reserve-ram-mib', type=int, default=0)
+    ap.add_argument('--max-process-mib', type=int, default=0)
+    ap.add_argument('--reserve-disk-mib', type=int, default=2048)
+    ap.add_argument('--io-delay-ms', type=int, default=2)
+    a = ap.parse_args(argv)
     exe, repo, raw, out = (p.resolve() for p in (a.game_exe,a.repo,a.dump_root,a.out))
+    GUARD = ResourceGuard(out, a.max_ram_percent, a.reserve_ram_mib, a.max_process_mib,
+                          a.reserve_disk_mib, a.io_delay_ms, cancel)
+    checkpoint(force=True)
+    print(f'RAM reserve {GUARD.reserve//MIB} MiB | Python budget {GUARD.process_limit//MIB} MiB | Disk reserve {GUARD.disk_reserve//MIB} MiB', flush=True)
     if not exe.is_file() or exe.name.lower() not in ('hogwartslegacy-win64-shipping.exe', 'hogwartslegacy.exe'):
         raise ValueError('Select the actual HogwartsLegacy.exe or HogwartsLegacy-Win64-Shipping.exe')
     if a.backend == 'ue4ss':
@@ -283,8 +445,11 @@ def main():
         raw.mkdir(parents=True,exist_ok=True)
         start = time.time()
         print('Running selected dumper; game must be open in a loaded save...', flush=True)
+        print('WARNING: external legacy dumper is not governed by Python resource limits', flush=True)
         subprocess.run([str(tool)],cwd=tool.parent,check=True)
+        checkpoint(force=True)
     names, objects, headers = discover(raw)
+    preflight([names, *objects, *headers])
     if start is not None and any(p.stat().st_mtime < start-2 for p in [names,*objects,*headers]):
         raise ValueError('Stale output detected; refusing to stage')
     if len(headers) < len(baseline)*a.min_header_ratio:
@@ -307,9 +472,9 @@ def main():
         stage = Path(tmp)/'snapshot'
         stage.mkdir()
         candidate = stage/'sdk'; candidate.mkdir(); (candidate/'src').mkdir()
-        shutil.copyfile(names,candidate/'NamesDump.txt')
+        copy_bounded(names,candidate/'NamesDump.txt')
         for p in headers:
-            shutil.copyfile(p,candidate/'src'/p.name)
+            copy_bounded(p,candidate/'src'/p.name)
         chunks = split_objects(objects,candidate,a.chunk_mib*MIB)
         if sha(exe) != game_hash:
             raise ValueError('Game executable changed while staging; rerun')
@@ -324,15 +489,217 @@ def main():
                    'files':{p.relative_to(candidate).as_posix():{'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(candidate.rglob('*')) if p.is_file()}})
         if target.exists():
             raise ValueError('Output collision')
+        checkpoint(force=True)
         stage.rename(target)
     print(f'Staged SDK: {target}\nHeaders: {len(headers)}; layouts: {len(new_types)}; object chunks: {chunks}')
     print('Review comparison.json and validate runtime before replacing SDK. Repository not modified.')
 
 
+
+def launch_gui():
+    import tkinter as tk
+    from tkinter import ttk, filedialog, messagebox
+    import threading
+    import queue
+    import contextlib
+
+    app = tk.Tk()
+    app.title('TK SDK Updater | Hogwarts Legacy')
+    app.geometry('860x680')
+    app.minsize(760, 620)
+    repo_default = Path(__file__).resolve().parent
+    if not (repo_default/'src').is_dir() and (repo_default.parent/'src').is_dir():
+        repo_default = repo_default.parent
+    game_default = Path(r'C:\Program Files\Epic Games\HogwartsLegacy\Phoenix\Binaries\Win64\HogwartsLegacy.exe')
+    if not game_default.is_file():
+        for candidate in (
+            Path(r'C:\Program Files (x86)\Steam\steamapps\common\Hogwarts Legacy\Phoenix\Binaries\Win64\HogwartsLegacy.exe'),
+            Path(r'C:\Program Files (x86)\Steam\steamapps\common\Hogwarts Legacy\Phoenix\Binaries\Win64\HogwartsLegacy-Win64-Shipping.exe')):
+            if candidate.is_file():
+                game_default = candidate
+                break
+    backend = tk.StringVar(value='ue4ss')
+    values = [tk.StringVar(value=str(v)) for v in
+              (game_default, repo_default, game_default.parent/'ue4ss', repo_default.parent/'SDK-Snapshots')]
+    budgets = [tk.StringVar(value=v) for v in ('80', '0', '0', '2048', '2', '50')]
+    events = queue.Queue()
+    cancel = threading.Event()
+    busy = False
+    closing = False
+    frame = ttk.Frame(app, padding=16)
+    frame.pack(fill='both', expand=True)
+    frame.columnconfigure(1, weight=1)
+    ttk.Label(frame, text='TK SDK Updater', font=('Segoe UI', 20, 'bold')).grid(row=0,column=0,columnspan=3,sticky='w')
+    ttk.Label(frame, text='Importador de dumps | SDK snapshots | somente leitura da origem').grid(row=1,column=0,columnspan=3,sticky='w',pady=(0,10))
+    ttk.Label(frame, text='Backend').grid(row=2,column=0,sticky='w')
+    combo = ttk.Combobox(frame,textvariable=backend,values=('ue4ss','legacy'),state='readonly')
+    combo.grid(row=2,column=1,sticky='w')
+    widgets = [combo]
+
+    def browse(i):
+        initial = existing_parent(values[i].get() or '.')
+        if initial.is_file():
+            initial = initial.parent
+        path = (filedialog.askopenfilename(initialdir=initial,filetypes=[('Executavel','*.exe')])
+                if i == 0 else filedialog.askdirectory(initialdir=initial))
+        if path:
+            values[i].set(path)
+            if i == 0 and backend.get() == 'ue4ss':
+                values[2].set(str(Path(path).parent/'ue4ss'))
+
+    for i,label in enumerate(('Executavel do jogo','Repositorio SDK','Pasta do dump','Destino snapshots')):
+        row = i+3
+        ttk.Label(frame,text=label).grid(row=row,column=0,sticky='w',pady=3)
+        entry = ttk.Entry(frame,textvariable=values[i])
+        entry.grid(row=row,column=1,sticky='ew',padx=8,pady=3)
+        button = ttk.Button(frame,text='Procurar',command=lambda i=i:browse(i))
+        button.grid(row=row,column=2,sticky='ew')
+        widgets += [entry,button]
+    box = ttk.LabelFrame(frame,text='Protecao de recursos (0 = automatico)',padding=8)
+    box.grid(row=7,column=0,columnspan=3,sticky='ew',pady=10)
+    for i,label in enumerate(('RAM sistema %','RAM livre MiB','Python MiB','Disco livre MiB','Pausa I/O ms','Partes MiB')):
+        r,c = divmod(i,3)
+        ttk.Label(box,text=label).grid(row=r*2,column=c,sticky='w',padx=8)
+        e = ttk.Entry(box,textvariable=budgets[i],width=14)
+        e.grid(row=r*2+1,column=c,sticky='ew',padx=8,pady=(0,4))
+        box.columnconfigure(c,weight=1)
+        widgets.append(e)
+    status = tk.StringVar(value='Aguardando')
+    resources = tk.StringVar(value='Verificando recursos...')
+    ttk.Label(frame,textvariable=resources).grid(row=8,column=0,columnspan=3,sticky='w')
+    meter = ttk.Progressbar(frame,maximum=100)
+    meter.grid(row=9,column=0,columnspan=3,sticky='ew',pady=4)
+    ttk.Label(frame,text='UE4SS: Ctrl+J e Ctrl+H no jogo; finalize antes de importar.').grid(row=10,column=0,columnspan=3,sticky='w')
+    ttk.Label(frame,text='Os limites abaixo protegem o Python, nao a memoria interna do jogo.').grid(row=11,column=0,columnspan=3,sticky='w')
+    logframe = ttk.Frame(frame)
+    logframe.grid(row=12,column=0,columnspan=3,sticky='nsew',pady=8)
+    frame.rowconfigure(12,weight=1)
+    log = tk.Text(logframe,height=8,wrap='word',state='disabled')
+    scroll = ttk.Scrollbar(logframe,command=log.yview)
+    log.configure(yscrollcommand=scroll.set)
+    log.pack(side='left',fill='both',expand=True)
+    scroll.pack(side='right',fill='y')
+
+    def append(s):
+        log.configure(state='normal')
+        log.insert('end',s)
+        lines = int(log.index('end-1c').split('.')[0])
+        if lines > 1500:
+            log.delete('1.0',f'{lines-1500}.0')
+        log.see('end')
+        log.configure(state='disabled')
+
+    class LogWriter:
+        def write(self,s):
+            if s:
+                events.put(('log',s))
+            return len(s)
+        def flush(self):
+            pass
+
+    def worker(args):
+        try:
+            with contextlib.redirect_stdout(LogWriter()), contextlib.redirect_stderr(LogWriter()):
+                main(args, cancel=cancel)
+            events.put(('done','Snapshot concluido'))
+        except (OSError, ValueError, subprocess.CalledProcessError, MemoryError) as e:
+            events.put(('log',f'\nERRO: {e}\n'))
+            events.put(('done','Interrompido / falhou'))
+        except Exception as e:
+            events.put(('log',f'\nERRO inesperado: {type(e).__name__}: {e}\n'))
+            events.put(('done','Falhou'))
+
+    def start():
+        nonlocal busy
+        if busy:
+            return
+        try:
+            nums = [int(v.get()) for v in budgets]
+            if any(not v.get().strip() for v in values):
+                raise ValueError('Preencha todos os caminhos')
+            flags = ('--max-ram-percent','--reserve-ram-mib','--max-process-mib',
+                     '--reserve-disk-mib','--io-delay-ms','--chunk-mib')
+            args = ['--backend',backend.get()]
+            for flag,v in zip(('--game-exe','--repo','--dump-root','--out'),values):
+                args += [flag,v.get()]
+            for flag,n in zip(flags,nums):
+                args += [flag,str(n)]
+        except ValueError as e:
+            messagebox.showerror('Configuracao',str(e))
+            return
+        cancel.clear()
+        busy = True
+        status.set('Importando...')
+        for w in widgets:
+            w.configure(state='disabled')
+        run_button.configure(state='disabled')
+        stop_button.configure(state='normal')
+        append('\n--- Nova importacao ---\n')
+        threading.Thread(target=worker,args=(args,),daemon=False).start()
+
+    def stop():
+        cancel.set()
+        status.set('Cancelando com seguranca...')
+        stop_button.configure(state='disabled')
+
+    def close():
+        nonlocal closing
+        if busy:
+            closing = True
+            stop()
+        else:
+            app.destroy()
+
+    actions = ttk.Frame(frame)
+    actions.grid(row=13,column=0,columnspan=3,sticky='ew')
+    ttk.Label(actions,textvariable=status).pack(side='left')
+    stop_button = ttk.Button(actions,text='Cancelar',command=stop,state='disabled')
+    stop_button.pack(side='right',padx=4)
+    run_button = ttk.Button(actions,text='Importar SDK',command=start)
+    run_button.pack(side='right',padx=4)
+
+    def poll():
+        nonlocal busy
+        try:
+            total, avail, proc = memory_info()
+            percent = 100*(total-avail)/total
+            free = shutil.disk_usage(existing_parent(values[3].get() or '.')).free
+            meter['value'] = percent
+            resources.set(f'RAM sistema {percent:.0f}% | livre {avail/MIB:.0f} MiB | Python {proc/MIB:.0f} MiB | disco {free/(1024*MIB):.1f} GiB')
+        except (OSError,ValueError):
+            resources.set('Monitoramento indisponivel; importacao protegida falhara.')
+        for _ in range(200):
+            try:
+                kind,msg = events.get_nowait()
+            except queue.Empty:
+                break
+            if kind == 'log':
+                append(msg)
+            elif kind == 'done':
+                busy = False
+                status.set(msg)
+                for w in widgets:
+                    w.configure(state='normal')
+                combo.configure(state='readonly')
+                run_button.configure(state='normal')
+                stop_button.configure(state='disabled')
+                if closing:
+                    app.destroy()
+                    return
+        app.after(500,poll)
+    app.protocol('WM_DELETE_WINDOW',close)
+    poll()
+    app.mainloop()
+
+
+
 if __name__ == '__main__':
     try:
-        main()
-    except (OSError,ValueError,subprocess.CalledProcessError) as e:
+        if len(sys.argv) == 1 or sys.argv[1:] == ['--gui']:
+            launch_gui()
+        else:
+            main()
+    except (OSError,ValueError,subprocess.CalledProcessError,MemoryError) as e:
         print(f'ERROR: {e}',file=sys.stderr)
         sys.exit(1)
 
