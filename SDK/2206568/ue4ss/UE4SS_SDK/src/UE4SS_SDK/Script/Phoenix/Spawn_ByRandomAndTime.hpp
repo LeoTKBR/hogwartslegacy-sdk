@@ -1,0 +1,27 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/AvaAnimation/ActorSpawner.hpp>
+
+namespace WSDK
+{
+    class UStaticMesh;
+    class UStaticMeshPoolBaseData;
+
+    // Super Size: 0x48
+    // Size: 0x58 (unaligned: 0x58, alignment: 0x8)
+    class RC_UE4SS_SDK_API USpawn_ByRandomAndTime : public WSDK::UActorSpawner
+    {
+    public:
+        // Properties.
+        UStaticMeshPoolBaseData* StaticMeshPoolDA{}; // 0x48
+        UStaticMesh* RandomStaticMesh{}; // 0x50
+
+        // Functions.
+    };
+
+
+}

@@ -1,0 +1,16 @@
+#pragma once
+
+#include <UE4SS_SDK/Macros.hpp>
+
+namespace WSDK
+{
+    enum class ELightAdapatationMode : uint8
+    {
+        LastFrameAutoExposure,
+        LastFrameAverageLuminance,
+        MinMaxExposureTarget,
+        AutoAdaptation,
+        AutoAdaptationBloom,
+        FixedExposure,
+    };
+}

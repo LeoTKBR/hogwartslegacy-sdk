@@ -72,7 +72,7 @@ class UUI_BP_GearButton_C : public UIconButtonWidget
     void SetIsIdentified(int32 IdentifiedIndex);
     void SetItemLock(int32 ItemLevel);
     void SetIsNewItem(bool IsNew);
-    void SetTraitSlots(TArray<FName>& TraitArray, int32 EmptyTraitCount);
+    void SetTraitSlots(TArray<FName>& TraitArray, int32 emptyTraitCount);
     void HideStatList(bool showStats);
     void ToggleAppearanceIcon(bool HasAppearance);
     void ToggleHoodState();

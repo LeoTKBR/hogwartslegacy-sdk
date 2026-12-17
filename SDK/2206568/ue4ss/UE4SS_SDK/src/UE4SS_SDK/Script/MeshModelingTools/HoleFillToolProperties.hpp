@@ -1,0 +1,26 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/InteractiveToolsFramework/InteractiveToolPropertySet.hpp>
+#include <UE4SS_SDK/Script/ModelingOperators/EHoleFillOpFillType.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x60
+    // Size: 0x68 (unaligned: 0x68, alignment: 0x8)
+    class RC_UE4SS_SDK_API UHoleFillToolProperties : public WSDK::UInteractiveToolPropertySet
+    {
+    public:
+        // Properties.
+        EHoleFillOpFillType FillType{}; // 0x60
+        bool bRemoveIsolatedTriangles{}; // 0x61
+        uint8 padding_1[0x6]{}; // 0x62
+
+        // Functions.
+    };
+
+
+}

@@ -16,7 +16,7 @@ class UUI_BP_CreatureStatusWidget_C : public UPhoenixUserWidget
     class UPhoenixTextBlock* PregnancyStatetext;                                      // 0x0378 (size: 0x8)
     class UUI_BP_NurtureProgressDiamond_C* PregnancyStatus;                           // 0x0380 (size: 0x8)
     class UPhoenixTextBlock* PregnancyTimeText;                                       // 0x0388 (size: 0x8)
-    class UUI_BP_CreatureStatusSummary_C* StatusSummary;                              // 0x0390 (size: 0x8)
+    class UUI_BP_CreatureStatusSummary_C* statusSummary;                              // 0x0390 (size: 0x8)
     class UWidgetSwitcher* StatusWidgetSwitcher;                                      // 0x0398 (size: 0x8)
     class UCreatureState* CreatureState;                                              // 0x03A0 (size: 0x8)
     FName CreatureTypeID;                                                             // 0x03A8 (size: 0x8)

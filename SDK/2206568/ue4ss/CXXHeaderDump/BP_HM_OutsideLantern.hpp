@@ -7,7 +7,7 @@ class ABP_HM_OutsideLantern_C : public ABP_LightFixture_Master_C
     float Timeline_0_NewTrack_0_38A80C184B17A18882C753A4D21E2776;                     // 0x0A98 (size: 0x4)
     TEnumAsByte<ETimelineDirection::Type> Timeline_0__Direction_38A80C184B17A18882C753A4D21E2776; // 0x0A9C (size: 0x1)
     class UTimelineComponent* Timeline_0;                                             // 0x0AA0 (size: 0x8)
-    class UPointLightComponent* point Light_0;                                        // 0x0AA8 (size: 0x8)
+    class UPointLightComponent* Point Light_0;                                        // 0x0AA8 (size: 0x8)
     class USpotLightComponent* Spot Light_0;                                          // 0x0AB0 (size: 0x8)
     float Delay;                                                                      // 0x0AB8 (size: 0x4)
     TArray<float> Intensities;                                                        // 0x0AC0 (size: 0x10)

@@ -1,0 +1,41 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+
+namespace WSDK
+{
+    class UMaterialInterface;
+    class UStaticMesh;
+
+    // Super Size: 0x0
+    // Size: 0x28 (unaligned: 0x28, alignment: 0x8)
+    struct RC_UE4SS_SDK_API FGeocentricOrbitResources
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x28;
+        }
+
+        FGeocentricOrbitResources& operator=(const FGeocentricOrbitResources& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        UStaticMesh* MarkerMesh{}; // 0x0
+        UMaterialInterface* MarkerMaterial{}; // 0x8
+        UMaterialInterface* TextMaterial{}; // 0x10
+        UStaticMesh* VectorMesh{}; // 0x18
+        UMaterialInterface* VectorMaterial{}; // 0x20
+
+        // Functions.
+    };
+
+
+}

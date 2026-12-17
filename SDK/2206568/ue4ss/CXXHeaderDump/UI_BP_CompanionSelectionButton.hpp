@@ -5,7 +5,7 @@ class UUI_BP_CompanionSelectionButton_C : public UAvaUserWidget
 {
     FPointerToUberGraphFrame UberGraphFrame;                                          // 0x0328 (size: 0x8)
     class UWidgetAnimation* ShowHighlight;                                            // 0x0330 (size: 0x8)
-    class UButton* compButton;                                                        // 0x0338 (size: 0x8)
+    class UButton* CompButton;                                                        // 0x0338 (size: 0x8)
     class UPhoenixTextBlock* CompName;                                                // 0x0340 (size: 0x8)
     class UImage* houseIcon;                                                          // 0x0348 (size: 0x8)
     class UVerticalBox* InfoVerticalBox;                                              // 0x0350 (size: 0x8)

@@ -1,0 +1,37 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/CoreUObject/Guid.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x0
+    // Size: 0x18 (unaligned: 0x18, alignment: 0x4)
+    struct RC_UE4SS_SDK_API FChunkPartData
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x18;
+        }
+
+        FChunkPartData& operator=(const FChunkPartData& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        FGuid Guid{}; // 0x0
+        uint32 Offset{}; // 0x10
+        uint32 size{}; // 0x14
+
+        // Functions.
+    };
+
+
+}

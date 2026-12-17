@@ -1,0 +1,18 @@
+#pragma once
+
+#include <UE4SS_SDK/Macros.hpp>
+
+namespace WSDK
+{
+    enum ESchedulerMoonPhase
+    {
+        MOONPHASE_NEWMOON,
+        MOONPHASE_WAXINGCRESCENT,
+        MOONPHASE_FIRSTQUARTER,
+        MOONPHASE_WAXINGGIBBOUS,
+        MOONPHASE_FULLMOON,
+        MOONPHASE_WANINGGIBBOUS,
+        MOONPHASE_LASTQUARTER,
+        MOONPHASE_WANINGCRESCENT,
+    };
+}

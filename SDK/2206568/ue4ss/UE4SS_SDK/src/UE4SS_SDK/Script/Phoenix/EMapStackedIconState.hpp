@@ -1,0 +1,16 @@
+#pragma once
+
+#include <UE4SS_SDK/Macros.hpp>
+
+namespace WSDK
+{
+    enum EMapStackedIconState
+    {
+        MAP_STACKED_ICON_STATE_NONE,
+        MAP_STACKED_ICON_STATE_IS_HOVERED,
+        MAP_STACKED_ICON_STATE_TRIGGER_CHOOSER,
+        MAP_STACKED_ICON_STATE_ANIMATE_CHOOSER,
+        MAP_STACKED_ICON_STATE_ANIMATE_CHOOSER_REVERSE,
+        MAP_STACKED_ICON_STATE_IN_CHOOSER,
+    };
+}

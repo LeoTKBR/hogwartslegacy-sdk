@@ -19,9 +19,9 @@ class UUI_BP_HUD_CompanionSelection_C : public UScreen
     void UpdateLegend(bool CharacterHovered, bool HoveredCharacterSelected);
     void SetCompanionSelectionButton(FName CompanionName, class UUI_BP_CompanionSelectionButton_C* CompanionSelectionButton);
     void BlueprintOnUMGInputAction(EUMGInputAction InputAction, TEnumAsByte<EInputEvent> InputEvent);
-    void CompanionSelected(class UUI_BP_CompanionSelectionButton_C* compButton);
-    void companionUnhovered(class UUI_BP_CompanionSelectionButton_C* compButton);
-    void CompanionHovered(class UUI_BP_CompanionSelectionButton_C* compButton);
+    void CompanionSelected(class UUI_BP_CompanionSelectionButton_C* CompButton);
+    void companionUnhovered(class UUI_BP_CompanionSelectionButton_C* CompButton);
+    void CompanionHovered(class UUI_BP_CompanionSelectionButton_C* CompButton);
     void Construct();
     void OnOutroStarted(const int32 OutroType, const float OutroDuration);
     void OnIntroStarted(const int32 IntroType, const float IntroDuration);

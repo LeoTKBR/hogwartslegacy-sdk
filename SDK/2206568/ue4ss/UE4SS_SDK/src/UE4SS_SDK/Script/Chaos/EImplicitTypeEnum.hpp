@@ -1,0 +1,16 @@
+#pragma once
+
+#include <UE4SS_SDK/Macros.hpp>
+
+namespace WSDK
+{
+    enum class EImplicitTypeEnum : uint8
+    {
+        Chaos_Implicit_Box,
+        Chaos_Implicit_Sphere,
+        Chaos_Implicit_Capsule,
+        Chaos_Implicit_LevelSet,
+        Chaos_Implicit_None,
+        Chaos_Implicit_Convex,
+    };
+}

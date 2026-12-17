@@ -1,0 +1,39 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/MaterialPermuter/EMaterialSwapRulesTypeMode.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x0
+    // Size: 0x5 (unaligned: 0x5, alignment: 0x1)
+    struct RC_UE4SS_SDK_API FMaterialSwapActorTypeRules
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x5;
+        }
+
+        FMaterialSwapActorTypeRules& operator=(const FMaterialSwapActorTypeRules& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        EMaterialSwapRulesTypeMode Players{}; // 0x0
+        EMaterialSwapRulesTypeMode Characters{}; // 0x1
+        EMaterialSwapRulesTypeMode Pawns{}; // 0x2
+        EMaterialSwapRulesTypeMode Moveable{}; // 0x3
+        EMaterialSwapRulesTypeMode Stationary{}; // 0x4
+
+        // Functions.
+    };
+
+
+}

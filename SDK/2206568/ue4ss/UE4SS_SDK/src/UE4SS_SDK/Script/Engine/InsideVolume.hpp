@@ -1,0 +1,25 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/Engine/Volume.hpp>
+
+namespace WSDK
+{
+    class UAvaInsideVolumeComponent;
+
+    // Super Size: 0x280
+    // Size: 0x288 (unaligned: 0x288, alignment: 0x8)
+    class RC_UE4SS_SDK_API AInsideVolume : public WSDK::AVolume
+    {
+    public:
+        // Properties.
+        UAvaInsideVolumeComponent* InsideVolumeComponent{}; // 0x280
+
+        // Functions.
+    };
+
+
+}

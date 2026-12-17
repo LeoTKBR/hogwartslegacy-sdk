@@ -1,0 +1,45 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/AugmentedReality/ARComponent.hpp>
+#include <UE4SS_SDK/Script/AugmentedReality/ARMeshUpdatePayload.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x2A0
+    // Size: 0x300 (unaligned: 0x300, alignment: 0x10)
+    class RC_UE4SS_SDK_API UARMeshComponent : public WSDK::UARComponent
+    {
+    public:
+        // Properties.
+        uint8 padding_1[0x8]{}; // 0x298
+        FARMeshUpdatePayload ReplicatedPayload{}; // 0x2A0
+
+        // Functions.
+        void ServerUpdatePayload(FARMeshUpdatePayload& NewPayload)
+        {
+            UE_BEGIN_NATIVE_FUNCTION_BODY("/Script/AugmentedReality.ARMeshComponent:ServerUpdatePayload", 96)
+            UE_COPY_STRUCT_INNER_PROPERTY_CUSTOM(FARSessionPayload, NewPayload.SessionPayload, 0x0, 0x0)
+            UE_COPY_STRUCT_INNER_PROPERTY_CUSTOM(FTransform, NewPayload.WorldTransform, 0x0, 0x20)
+            UE_COPY_STRUCT_INNER_PROPERTY_CUSTOM(EARObjectClassification, NewPayload.ObjectClassification, 0x0, 0x50)
+            UE_CALL_FUNCTION()
+        }
+        void ReceiveUpdate(FARMeshUpdatePayload& Payload)
+        {
+            UE_BEGIN_NATIVE_FUNCTION_BODY("/Script/AugmentedReality.ARMeshComponent:ReceiveUpdate", 96)
+            UE_CALL_FUNCTION()
+            UE_COPY_OUT_PROPERTY_CUSTOM(Payload, FARMeshUpdatePayload, 0x0)
+        }
+        void ReceiveAdd(FARMeshUpdatePayload& Payload)
+        {
+            UE_BEGIN_NATIVE_FUNCTION_BODY("/Script/AugmentedReality.ARMeshComponent:ReceiveAdd", 96)
+            UE_CALL_FUNCTION()
+            UE_COPY_OUT_PROPERTY_CUSTOM(Payload, FARMeshUpdatePayload, 0x0)
+        }
+    };
+
+
+}

@@ -1,0 +1,42 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/CoreUObject/Vector.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x0
+    // Size: 0x28 (unaligned: 0x28, alignment: 0x4)
+    struct RC_UE4SS_SDK_API FOdcLadderInfo
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x28;
+        }
+
+        FOdcLadderInfo& operator=(const FOdcLadderInfo& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        int32 LadderHeight{}; // 0x0
+        float LadderMeshHeight{}; // 0x4
+        bool bOverrideBottomLinkEnd{}; // 0x8
+        uint8 padding_1[0x3]{}; // 0x9
+        FVector BottomLinkEnd{}; // 0xC
+        bool bOverrideTopLinkEnd{}; // 0x18
+        uint8 padding_2[0x3]{}; // 0x19
+        FVector TopLinkEnd{}; // 0x1C
+
+        // Functions.
+    };
+
+
+}

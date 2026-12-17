@@ -1,0 +1,38 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <Unreal/NameTypes.hpp>
+
+namespace WSDK
+{
+    class UTexture;
+
+    // Super Size: 0x0
+    // Size: 0x10 (unaligned: 0x10, alignment: 0x8)
+    struct RC_UE4SS_SDK_API FMIDTextureParameter
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x10;
+        }
+
+        FMIDTextureParameter& operator=(const FMIDTextureParameter& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        FName Name{}; // 0x0
+        UTexture* Value{}; // 0x8
+
+        // Functions.
+    };
+
+
+}

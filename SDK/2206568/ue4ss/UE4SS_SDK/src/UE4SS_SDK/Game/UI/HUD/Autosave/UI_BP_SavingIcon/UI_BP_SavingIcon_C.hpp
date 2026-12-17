@@ -1,0 +1,67 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/Engine/PointerToUberGraphFrame.hpp>
+#include <UE4SS_SDK/Script/Phoenix/HUDElementGroup.hpp>
+
+namespace WSDK
+{
+    class UImage;
+    class UWidgetAnimation;
+
+    // Super Size: 0x2E8
+    // Size: 0x310 (unaligned: 0x309, alignment: 0x8)
+    class RC_UE4SS_SDK_API UUI_BP_SavingIcon_C : public WSDK::UHUDElementGroup
+    {
+    public:
+        // Properties.
+        FPointerToUberGraphFrame UberGraphFrame{}; // 0x2E8
+        UWidgetAnimation* hideAutoSave{}; // 0x2F0
+        UWidgetAnimation* showAutoSave{}; // 0x2F8
+        UImage* Houses{}; // 0x300
+        bool UseManualHide{}; // 0x308
+
+        // Functions.
+        void StopLoopingSave()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:StopLoopingSave", 0)
+            UE_CALL_FUNCTION()
+        }
+        void StartLoopingSave()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:StartLoopingSave", 0)
+            UE_CALL_FUNCTION()
+        }
+        void HideSave()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:HideSave", 0)
+            UE_CALL_FUNCTION()
+        }
+        void ShowSave()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:ShowSave", 0)
+            UE_CALL_FUNCTION()
+        }
+        void WidgetAnimationEvt_hideAutoSave_K2Node_WidgetAnimationEvent_0()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:WidgetAnimationEvt_hideAutoSave_K2Node_WidgetAnimationEvent_0", 0)
+            UE_CALL_FUNCTION()
+        }
+        void WidgetAnimationEvt_showAutoSave_K2Node_WidgetAnimationEvent_1()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:WidgetAnimationEvt_showAutoSave_K2Node_WidgetAnimationEvent_1", 0)
+            UE_CALL_FUNCTION()
+        }
+        void ExecuteUbergraph_UI_BP_SavingIcon(int32 EntryPoint)
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/Game/UI/HUD/Autosave/UI_BP_SavingIcon.UI_BP_SavingIcon_C:ExecuteUbergraph_UI_BP_SavingIcon", 4)
+            UE_COPY_PROPERTY_CUSTOM(EntryPoint, int32, 0x0)
+            UE_CALL_FUNCTION()
+        }
+    };
+
+
+}

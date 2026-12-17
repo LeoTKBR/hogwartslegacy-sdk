@@ -1,0 +1,41 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/Engine/MeshUVChannelInfo.hpp>
+#include <Unreal/NameTypes.hpp>
+
+namespace WSDK
+{
+    class UMaterialInterface;
+
+    // Super Size: 0x0
+    // Size: 0x28 (unaligned: 0x28, alignment: 0x8)
+    struct RC_UE4SS_SDK_API FSkeletalMaterial
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x28;
+        }
+
+        FSkeletalMaterial& operator=(const FSkeletalMaterial& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        UMaterialInterface* MaterialInterface{}; // 0x0
+        FName MaterialSlotName{}; // 0x8
+        FMeshUVChannelInfo UVChannelData{}; // 0x10
+        uint8 padding_1[0x4]{}; // 0x24
+
+        // Functions.
+    };
+
+
+}

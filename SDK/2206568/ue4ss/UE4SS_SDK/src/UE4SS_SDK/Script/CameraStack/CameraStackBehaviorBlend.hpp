@@ -1,0 +1,29 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/CameraStack/CameraStackBehavior.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x50
+    // Size: 0x1B8 (unaligned: 0x1B8, alignment: 0x8)
+    class RC_UE4SS_SDK_API UCameraStackBehaviorBlend : public WSDK::UCameraStackBehavior
+    {
+    public:
+        // Properties.
+        uint8 padding_1[0x168]{}; // 0x50
+
+        // Functions.
+        float GetBlendAlpha()
+        {
+            UE_BEGIN_NATIVE_FUNCTION_BODY("/Script/CameraStack.CameraStackBehaviorBlend:GetBlendAlpha", 4)
+            UE_CALL_FUNCTION()
+            UE_RETURN_PROPERTY_CUSTOM(float, 0x0)
+        }
+    };
+
+
+}

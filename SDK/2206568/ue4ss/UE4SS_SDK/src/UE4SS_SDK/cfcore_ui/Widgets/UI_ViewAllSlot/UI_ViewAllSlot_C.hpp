@@ -1,0 +1,62 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/Engine/PointerToUberGraphFrame.hpp>
+#include <UE4SS_SDK/Script/UMG/UserWidget.hpp>
+#include <Unreal/CoreUObject/UObject/UnrealType.hpp>
+
+namespace WSDK
+{
+    class UBorder;
+    class UButton;
+    class UWidgetAnimation;
+
+    // Super Size: 0x268
+    // Size: 0x2B0 (unaligned: 0x2B0, alignment: 0x8)
+    class RC_UE4SS_SDK_API UUI_ViewAllSlot_C : public WSDK::UUserWidget
+    {
+    public:
+        // Properties.
+        FPointerToUberGraphFrame UberGraphFrame{}; // 0x268
+        UWidgetAnimation* Hover{}; // 0x270
+        UBorder* Boarded_Left{}; // 0x278
+        UBorder* Boarder_Right{}; // 0x280
+        UBorder* Boarder_Top{}; // 0x288
+        UBorder* Border_Down{}; // 0x290
+        UButton* Button_GoToModPage{}; // 0x298
+        FMulticastScriptDelegate OnPressedViewAll{}; // 0x2A0
+
+        // Functions.
+        void BndEvt__UI_ShowcaseSlot_Button_GoToModPage_K2Node_ComponentBoundEvent_0_OnButtonHoverEvent__DelegateSignature()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/cfcore_ui/Widgets/UI_ViewAllSlot.UI_ViewAllSlot_C:BndEvt__UI_ShowcaseSlot_Button_GoToModPage_K2Node_ComponentBoundEvent_0_OnButtonHoverEvent__DelegateSignature", 0)
+            UE_CALL_FUNCTION()
+        }
+        void BndEvt__UI_ShowcaseSlot_Button_GoToModPage_K2Node_ComponentBoundEvent_1_OnButtonHoverEvent__DelegateSignature()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/cfcore_ui/Widgets/UI_ViewAllSlot.UI_ViewAllSlot_C:BndEvt__UI_ShowcaseSlot_Button_GoToModPage_K2Node_ComponentBoundEvent_1_OnButtonHoverEvent__DelegateSignature", 0)
+            UE_CALL_FUNCTION()
+        }
+        void BndEvt__UI_ViewAllSlot_Button_GoToModPage_K2Node_ComponentBoundEvent_2_OnButtonPressedEvent__DelegateSignature()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/cfcore_ui/Widgets/UI_ViewAllSlot.UI_ViewAllSlot_C:BndEvt__UI_ViewAllSlot_Button_GoToModPage_K2Node_ComponentBoundEvent_2_OnButtonPressedEvent__DelegateSignature", 0)
+            UE_CALL_FUNCTION()
+        }
+        void ExecuteUbergraph_UI_ViewAllSlot(int32 EntryPoint)
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/cfcore_ui/Widgets/UI_ViewAllSlot.UI_ViewAllSlot_C:ExecuteUbergraph_UI_ViewAllSlot", 4)
+            UE_COPY_PROPERTY_CUSTOM(EntryPoint, int32, 0x0)
+            UE_CALL_FUNCTION()
+        }
+        void OnPressedViewAll__DelegateSignature()
+        {
+            UE_BEGIN_SCRIPT_FUNCTION_BODY("/cfcore_ui/Widgets/UI_ViewAllSlot.UI_ViewAllSlot_C:OnPressedViewAll__DelegateSignature", 0)
+            UE_CALL_FUNCTION()
+        }
+    };
+
+
+}

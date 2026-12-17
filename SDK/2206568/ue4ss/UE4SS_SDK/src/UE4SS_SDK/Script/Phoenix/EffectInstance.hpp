@@ -1,0 +1,45 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <Unreal/FWeakObjectPtr.hpp>
+#include <Unreal/NameTypes.hpp>
+
+namespace WSDK
+{
+    class AActor;
+    class UStateEffectComponent;
+
+    // Super Size: 0x0
+    // Size: 0x28 (unaligned: 0x28, alignment: 0x8)
+    struct RC_UE4SS_SDK_API FEffectInstance
+    {
+    public:
+        static constexpr size_t StaticSize()
+        {
+            return 0x28;
+        }
+
+        FEffectInstance& operator=(const FEffectInstance& Other)
+        {
+            if (this == &Other) { return *this; }
+            memcpy(this, &Other, StaticSize());
+            return *this;
+        }
+
+        // Properties.
+        AActor* Object{}; // 0x0
+        AActor* Owner{}; // 0x8
+        TWeakObjectPtr<UStateEffectComponent> StateEffect{}; // 0x10
+        int32 EffectCount{}; // 0x18
+        FName Name{}; // 0x1C
+        bool bCharacter{}; // 0x24
+        uint8 padding_1[0x3]{}; // 0x25
+
+        // Functions.
+    };
+
+
+}

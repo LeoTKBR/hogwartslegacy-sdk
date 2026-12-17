@@ -1,0 +1,38 @@
+#pragma once
+
+#include <UE4SS_SDK/Macros.hpp>
+
+namespace WSDK
+{
+    enum class EMultiFXLocation : uint8
+    {
+        DefaultLoc,
+        AnchorLoc,
+        ObjectCenterLoc,
+        ObjectTopLoc,
+        ObjectBottomLoc,
+        ObjectFrontLoc,
+        ObjectBackLoc,
+        ObjectRightLoc,
+        ObjectLeftLoc,
+        GroundBelowLoc,
+        ComponentCenterLoc,
+        ComponentTopLoc,
+        ComponentBottomLoc,
+        ComponentFrontLoc,
+        ComponentBackLoc,
+        ComponentRightLoc,
+        ComponentLeftLoc,
+        WandtipLoc,
+        ImpactPoint,
+        TargetPoint,
+        BoneLoc,
+        MeshPointNearestInstigator,
+        ActorPointNearestInstigator,
+        MeshPointNearestLoc,
+        ActorPointNearestLoc,
+        WaterSurfaceLoc,
+        WeaponLoc,
+        ProjectileLoc,
+    };
+}

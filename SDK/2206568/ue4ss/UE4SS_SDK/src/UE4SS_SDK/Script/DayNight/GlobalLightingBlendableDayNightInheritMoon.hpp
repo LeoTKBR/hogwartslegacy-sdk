@@ -1,0 +1,26 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/DayNight/GlobalLightingBlendableDayNightBase.hpp>
+#include <UE4SS_SDK/Script/DayNight/ManualMoonSetup.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x30
+    // Size: 0x50 (unaligned: 0x50, alignment: 0x8)
+    class RC_UE4SS_SDK_API UGlobalLightingBlendableDayNightInheritMoon : public WSDK::UGlobalLightingBlendableDayNightBase
+    {
+    public:
+        // Properties.
+        FManualMoonSetup Moon{}; // 0x30
+        bool bForceTimeToMidnight{}; // 0x48
+        uint8 padding_1[0x7]{}; // 0x49
+
+        // Functions.
+    };
+
+
+}

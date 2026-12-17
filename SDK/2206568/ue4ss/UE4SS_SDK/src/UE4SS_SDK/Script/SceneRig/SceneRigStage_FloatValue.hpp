@@ -1,0 +1,25 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/SceneRig/SceneRigStage_ParameterValue.hpp>
+
+namespace WSDK
+{
+    class UFloatProvider;
+
+    // Super Size: 0x28
+    // Size: 0x30 (unaligned: 0x30, alignment: 0x8)
+    class RC_UE4SS_SDK_API USceneRigStage_FloatValue : public WSDK::USceneRigStage_ParameterValue
+    {
+    public:
+        // Properties.
+        UFloatProvider* Provider{}; // 0x28
+
+        // Functions.
+    };
+
+
+}

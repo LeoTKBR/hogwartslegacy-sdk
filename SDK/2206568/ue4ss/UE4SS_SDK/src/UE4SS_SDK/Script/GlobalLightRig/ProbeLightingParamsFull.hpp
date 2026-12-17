@@ -1,0 +1,24 @@
+#pragma once
+
+#include <bit>
+
+#include <UE4SS_SDK/Macros.hpp>
+#include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <UE4SS_SDK/Script/GlobalLightRig/ProbeLightingParameters.hpp>
+#include <UE4SS_SDK/Script/GlobalLightRig/ProbeLightingParams.hpp>
+
+namespace WSDK
+{
+    // Super Size: 0x28
+    // Size: 0x58 (unaligned: 0x58, alignment: 0x8)
+    class RC_UE4SS_SDK_API UProbeLightingParamsFull : public WSDK::UProbeLightingParams
+    {
+    public:
+        // Properties.
+        FProbeLightingParameters Parameters{}; // 0x28
+
+        // Functions.
+    };
+
+
+}
