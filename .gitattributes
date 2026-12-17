@@ -1,0 +1,6 @@
+# Preserve exact bytes of generated snapshots for manifest verification.
+SDK/** -text
+*.dll binary
+*.exe binary
+*.py text eol=lf
+*.yml text eol=lf

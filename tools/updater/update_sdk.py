@@ -462,6 +462,7 @@ def main(argv=None, cancel=None):
         return import_ue4ss(a, exe, repo, raw, out)
     if a.sdk_dir or a.previous:
         raise ValueError('--sdk-dir and --previous require --backend ue4ss')
+    repo_root = repo
     if (repo/'SDK'/'legacy'/'src').is_dir():
         repo = repo/'SDK'/'legacy'
     baseline = sorted((repo/'src').glob('*.h'))
@@ -470,7 +471,7 @@ def main(argv=None, cancel=None):
         raise ValueError('The baseline must be a local hogwartslegacy-sdk checkout')
     if not 1 <= a.chunk_mib <= 90 or not 0 < a.min_header_ratio <= 1:
         raise ValueError('Invalid chunk size or minimum header ratio')
-    if out == raw or out.is_relative_to(raw) or raw.is_relative_to(out) or out == repo or out.is_relative_to(repo) or repo.is_relative_to(out):
+    if out == raw or out.is_relative_to(raw) or raw.is_relative_to(out) or out == repo_root or out.is_relative_to(repo_root) or repo_root.is_relative_to(out):
         raise ValueError('Choose separate, non-nested output, raw dump, and repository directories')
     print('Fingerprinting client...', flush=True)
     game_hash = sha(exe)
@@ -594,9 +595,11 @@ def launch_gui():
     combo = ttk.Combobox(frame,textvariable=backend,values=('ue4ss','legacy'),state='readonly')
     combo.grid(row=2,column=1,sticky='w')
     widgets = [combo]
-    ttk.Label(frame,text='Build (opcional)').grid(row=14,column=0,sticky='w',pady=4)
-    build_entry = ttk.Entry(frame,textvariable=build)
-    build_entry.grid(row=14,column=1,sticky='ew',padx=8)
+    build_row = ttk.Frame(frame)
+    build_row.grid(row=2,column=2,sticky='ew',padx=(6,0))
+    ttk.Label(build_row,text='Build').pack(side='left',padx=(0,6))
+    build_entry = ttk.Entry(build_row,textvariable=build,width=12)
+    build_entry.pack(side='left')
     widgets.append(build_entry)
 
     def browse(i):
@@ -777,6 +780,10 @@ def launch_gui():
                 break
             if kind == 'log':
                 append(msg)
+                if busy and msg.startswith('Pausa automatica:'):
+                    status.set('Pausado: RAM insuficiente')
+                elif busy and msg.startswith('Recursos liberados;'):
+                    status.set('Importando...')
             elif kind == 'snapshot':
                 last_snapshot = msg
             elif kind == 'done':
