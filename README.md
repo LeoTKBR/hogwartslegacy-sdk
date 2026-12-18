@@ -69,3 +69,5 @@ Phase II: maintainer-reported 20 PASS, 0 FAIL, 2 SKIP. Phase III: 26 cases, boun
 Phase III: maintainer-reported 24 PASS, 0 FAIL, 2 SKIP and monitor 20/20. Phase IV: F12 reflected capture, Rust reader with C ABI, and experimental C++ adapter. See [Phase IV guide](tools/native_bridge/PHASE-IV.md). Native game ABI and phase-IV execution remain pending.
 
 Phase IV-B: seven maintainer-reported captures, Rust/C++ replay and test script, experimental UE4SS host with optional F10 comparison. See [guide](tools/native_bridge/PHASE-IV-B.md). Native host compilation and execution remain pending.
+
+Phase IV-B: portable bridge passed on reported Windows environment (C++ 1/1, Rust 11/11, original game log consumed). Phase IV-C: [pinned native host build](tools/native_bridge/PHASE-IV-C.md), no auto-installation. Live game ABI remains pending.

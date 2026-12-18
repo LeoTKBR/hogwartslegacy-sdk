@@ -38,6 +38,16 @@ jobs:
           ctest --test-dir build/native-bridge --output-on-failure
           TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo test --manifest-path tools/native_bridge/rust/Cargo.toml
           TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo run --quiet --manifest-path tools/native_bridge/rust/Cargo.toml --bin read_capture -- tools/native_bridge/rust/tests/fixtures/reported-phase4.log
+      - name: Check PowerShell runner syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($file in @('tools/native_bridge/run_bridge.ps1','tools/native_bridge/build_native_host.ps1')) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) { $errors | Out-Host; exit 1 }
+          }
       - name: Build and test Windows C++ and Rust
         if: runner.os == 'Windows'
         shell: pwsh

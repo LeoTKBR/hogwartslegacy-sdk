@@ -32,3 +32,7 @@ Reinstall the updated Lua validator with the game closed. Ctrl+Alt+F10 compares 
 The 81 ms initial CPU sample merits profiling. This change does not increase scan frequency or claim that a global scan can be time-sliced internally. No persistent UObject references or entity lifetime callbacks are introduced. Actual lifecycle events, incremental entity discovery, maximum health, TSet contents, full native ABI and TK-Framework integration remain open.
 
 Upstream reference: https://github.com/UE4SS-RE/RE-UE4SS/tree/30afe5ff and https://docs.ue4ss.com/guides/creating-a-c%2B%2B-mod.html.
+
+## Follow-up
+
+Use [Phase IV-C](PHASE-IV-C.md) for the pinned automated build and the updated host identity gate. The reported portable Windows bridge run passed; the native host has not yet been validated.

@@ -428,7 +428,13 @@ end
 local function compareNative()
     local function emit(s) print("[TKSDKNative] "..s.."\n") end
     if busy or monitor then emit("BUSY"); return end
-    if type(TKSDKNativeCaptureV1)~="function" then emit("SKIP|Native host not installed/registered"); return end
+    if type(TKSDKNativeCaptureV1)~="function" or type(TKSDKNativeStatusV1)~="function" then
+        emit("SKIP|Matching IV-C native host not installed/registered"); return
+    end
+    local statusOk,hostStatus=pcall(TKSDKNativeStatusV1)
+    if not statusOk or hostStatus~="TKSDKNative|1|"..build.."|30afe5fff94a94c2313e220b2002059a080da9a0" then
+        emit("SKIP|Host identity mismatch"); return
+    end
     busy=true
     sequence=sequence+1
     local id=tostring(os.time()).."-"..tostring(sequence)
@@ -482,5 +488,5 @@ if IsKeyBindRegistered and IsKeyBindRegistered(Key.F10,keys) then
     log("Native comparison hotkey conflict: Ctrl+Alt+F10")
 else
     RegisterKeyBind(Key.F10,keys,function() ExecuteInGameThread(compareNative) end)
-    log("IV-B: Ctrl+Alt+F10 optional native/reflection comparison")
+    log("IV-C: Ctrl+Alt+F10 optional native/reflection comparison; matching host required")
 end

@@ -29,6 +29,11 @@ int fail(const Lua& lua,const char* message) {
     lua.set_string(message);
     return 1;
 }
+int status(const Lua& lua) {
+    if(lua.get_stack_size()!=0) return fail(lua,"FAIL:ARGUMENT");
+    lua.set_string("TKSDKNative|1|2206568|30afe5fff94a94c2313e220b2002059a080da9a0");
+    return 1;
+}
 int capture(const Lua& lua) {
     try {
         if (!RC::Unreal::IsInGameThread()) return fail(lua,"FAIL:NOT_GAME_THREAD");
@@ -75,6 +80,7 @@ public:
         if(name!=STR("TKSDKValidator")) return;
         // Registration is scoped to this mod's Lua state. No persistent engine hook.
         // Do not hot-reload/unload while the Lua state can invoke this function.
+        lua.register_function("TKSDKNativeStatusV1",status);
         lua.register_function("TKSDKNativeCaptureV1",capture);
     }
 };

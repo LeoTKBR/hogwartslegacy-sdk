@@ -91,3 +91,7 @@ See [Phase IV guide](../tools/native_bridge/PHASE-IV.md). F12 exports a single r
 ## Phase IV-B evidence and host
 
 Maintainer screenshots: monitor run 1797550571-1 COMPLETE 20 samples, all five scans PASS, 8–12 nearby candidates; seven F12 captures sequences 2–8 COMPLETE. The 81 ms initial sample remains a profiling concern. See [IV-B guide](../tools/native_bridge/PHASE-IV-B.md) for portable replay, one-command Windows verification and experimental optional C++ host. Native game ABI remains NOT_VALIDATED.
+
+## Phase IV-C
+
+Maintainer Windows bridge: C++ 1/1, Rust 11/11, original UE4SS log run 1797550757-8 PASS. See [pinned native host build guide](../tools/native_bridge/PHASE-IV-C.md). Generated-header compilation and native DLL runtime are not yet validated.
