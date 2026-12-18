@@ -10,3 +10,10 @@ games.ini.bak
 *_sigs.txt
 *.log
 *.dmp
+/SDK-Validation/
+/build/native-validator/
+/tools/native_validator/rust/target/
+/tools/native_bridge/rust/target/
+/build/native-bridge/
+/build/native-host/
+/build/sdk-audit/

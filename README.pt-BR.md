@@ -57,3 +57,31 @@ O updater possui abas Visão geral, Importação, Validação, Atividade e Confi
 ### JMAP compactado e teste local em runtime
 
 O manifesto original permanece como referência. O verificador lê o único JMAP dentro do RAR via libarchive (`tar.exe` no Windows, `bsdtar` no Linux), compara tamanho e SHA-256 descompactados e não extrai por padrão. Use `--extract-jmap-to` para materializar o JMAP validado fora do snapshot. Execute `py -3 .\tools\runtime_test.py` para a comparação estática CXX/nativa e consulte o [teste local](docs/RUNTIME-TEST.md). A validação de runtime/ABI continua pendente.
+
+### Validação expandida (experimental)
+
+O mantenedor relatou sucesso no smoke test local de dois offsets, escrita temporária e restauração. A validação completa da ABI continua pendente. Consulte o [TKSDKValidator](docs/SDK-VALIDATOR.md) para testes somente leitura, relatórios JSON e probes C++/Rust offline. Os novos testes ainda exigem execução local.
+
+Fase I: mantenedor reportou 14 PASS, 0 FAIL, 5 SKIP em 2026-12-17. Fase II adiciona probes de atributos, transform e containers e amplia o teste C++/Rust de layout matemático; execução local ainda pendente. Vida máxima e invalidação real de objetos não estão validadas.
+
+Fase II: 20 PASS, 0 FAIL, 2 SKIP relatados pelo mantenedor. Fase III: 26 casos, monitor limitado e contrato C/Rust offline. Veja [guia](docs/SDK-VALIDATOR.md). Runtime da Fase III e ABI nativa do jogo ainda pendentes.
+
+Fase III: mantenedor reportou 24 PASS, 0 FAIL, 2 SKIP e monitor 20/20. Fase IV: captura F12 por reflection, leitor Rust com C ABI e adaptador C++ experimental. Consulte [guia da Fase IV](tools/native_bridge/PHASE-IV.md). ABI nativa e execução da Fase IV pendentes.
+
+Fase IV-B: sete capturas relatadas pelo mantenedor, replay Rust/C++ e script de testes, host UE4SS experimental com comparação opcional F10. Consulte [guia](tools/native_bridge/PHASE-IV-B.md). Compilação e execução do host nativo ainda pendentes.
+
+Fase IV-B: bridge portátil aprovado no Windows (C++ 1/1, Rust 11/11 e consumo do log real). Fase IV-C: [compilação do host nativo com UE4SS fixado](tools/native_bridge/PHASE-IV-C.md), sem instalação automática. ABI nativa em runtime pendente.
+
+Fase IV-C: compilação do UE4SS relatada como bem-sucedida; seis asserts do layout de movimento falharam. Modo `-DiagnoseLayout` mede divergências sem liberar a instalação do host. Veja [diagnóstico](tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation).
+
+Diagnóstico IV-C: leitura dos valores compilados diretamente do arquivo COFF, sem carregar UE4SS.dll. A validação estrita permanece bloqueante.
+
+Fase IV-C: diagnóstico COFF confirmou ausência da base UObject de 0x28 bytes na cadeia de movimento. Overlay candidato de dois headers gerado fora do snapshot; validação MSVC e ABI em runtime ainda pendentes.
+
+Auditoria estrutural somente leitura: [guia](docs/SDK-AUDIT.md). Inventário e comparação de metadados dos headers; não equivale a validação de ABI.
+
+Auditoria estrutural v2: cobertura de headers com `#pragma pack`, nomes de Blueprint não resolvidos e distinção de tamanho alinhado/não alinhado. Contagens são candidatos, não falhas de ABI confirmadas.
+
+Auditoria IV-C: `-CompareRoots` compara uma amostra de headers originais com overlay experimental isolado via COFF; não libera instalação.
+
+Auditoria IV-C: `-CompareRootBatch` mede candidatos de herança em lotes isolados, confrontando os asserts originais, sem alterar o SDK nem instalar o host.

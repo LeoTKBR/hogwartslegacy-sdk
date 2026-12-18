@@ -19,4 +19,52 @@ jobs:
       - run: python -m py_compile update_sdk.py tools/updater/update_sdk.py tools/verify_snapshot.py tools/runtime_test.py tools/updater/desktop.py
       - run: python tools/verify_snapshot.py SDK/2206568
       - run: python tools/runtime_test.py
+      - run: python tools/audit_sdk.py --snapshot SDK/2206568 --report build/sdk-audit/ci-audit.json
       - run: sed -e 's/@SPEED_OFFSET@/428/g' -e 's/@CROUCH_OFFSET@/432/g' -e 's/@WRITE_ENABLED@/false/g' tools/runtime/TKSDKSmokeTest/main.lua | luac5.4 -p -
+      - run: python -m py_compile tools/sdk_validator.py
+      - run: sed -e 's/@OFFSETS@/{MaxWalkSpeed=428,MaxWalkSpeedCrouched=432,GravityScale=368,JumpZVelocity=376,MaxStepHeight=372}/g' -e 's/@BUILD@/2206568/g' -e 's/@HASH@/test/g' tools/runtime/TKSDKValidator/main.lua | luac5.4 -p -
+      - run: python -m py_compile tools/monitor_report.py
+  bridge-contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test Linux C++ and Rust
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S tools/native_bridge -B build/native-bridge -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native-bridge
+          ctest --test-dir build/native-bridge --output-on-failure
+          TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo test --manifest-path tools/native_bridge/rust/Cargo.toml
+          TK_BRIDGE_LIB_DIR="$PWD/build/native-bridge" cargo run --quiet --manifest-path tools/native_bridge/rust/Cargo.toml --bin read_capture -- tools/native_bridge/rust/tests/fixtures/reported-phase4.log
+      - name: Check PowerShell runner syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($file in @('tools/native_bridge/run_bridge.ps1','tools/native_bridge/build_native_host.ps1')) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) { $errors | Out-Host; exit 1 }
+          }
+      - name: Test submodule preflight in Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\tools\native_bridge\tests\test_submodule_preflight.ps1
+      - name: Build and test Windows C++ and Rust
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S tools/native_bridge -B build/native-bridge -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/native-bridge --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build/native-bridge -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:TK_BRIDGE_LIB_DIR = (Resolve-Path build/native-bridge/Release).Path
+          cargo test --manifest-path tools/native_bridge/rust/Cargo.toml --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo run --quiet --manifest-path tools/native_bridge/rust/Cargo.toml --target x86_64-pc-windows-msvc --bin read_capture -- tools/native_bridge/rust/tests/fixtures/reported-phase4.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.22)
+# Include from an external UE4SS workspace, after its UE4SS target is defined.
+if(NOT TARGET UE4SS OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "Use matching UE4SS source workspace and Windows x64 MSVC")
+endif()
+set(SDK_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../SDK/2206568/ue4ss/UE4SS_SDK/src")
+add_library(TKSDKNative SHARED host.cpp ../adapter/hl_adapter.cpp ../src/bridge.cpp)
+target_include_directories(TKSDKNative PRIVATE ../include ../adapter "${SDK_ROOT}")
+# Use the same candidate overlay as the offline workspace probe.
+if(DEFINED TKSDK_LAYOUT_OVERLAY)
+  target_include_directories(TKSDKNative BEFORE PRIVATE "${TKSDK_LAYOUT_OVERLAY}")
+endif()
+target_compile_features(TKSDKNative PRIVATE cxx_std_23)
+target_compile_definitions(TKSDKNative PRIVATE RC_UE4SS_SDK_BUILD_STATIC)
+target_link_libraries(TKSDKNative PRIVATE UE4SS)
+set_target_properties(TKSDKNative PROPERTIES PREFIX "" OUTPUT_NAME "TKSDKNative")
