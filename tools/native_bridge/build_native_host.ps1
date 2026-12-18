@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory=$true)][string]$UE4SSSource,
     [switch]$InitializeSubmodules,
     [switch]$PreflightOnly,
-    [switch]$LayoutOnly
+    [switch]$LayoutOnly,
+    [switch]$DiagnoseLayout
 )
 $ErrorActionPreference = 'Stop'
 $Pin = '30afe5fff94a94c2313e220b2002059a080da9a0'
@@ -58,8 +59,25 @@ if ($PreflightOnly) { return }
 Check 'Configure pinned UE4SS workspace'
 $PathFile = Join-Path $Build "tk-paths-$Config.txt"
 $Paths = @(Get-Content -LiteralPath $PathFile)
-if ($Paths.Count -ne 3) { throw 'Unexpected CMake artifact manifest' }
-$ProbeLib,$ProbeExe,$HostDll = $Paths
+if ($Paths.Count -ne 4) { throw 'Unexpected CMake artifact manifest' }
+$ProbeLib,$ProbeExe,$HostDll,$DiagnosticExe = $Paths
+if ($DiagnoseLayout) {
+    & cmake --build $Build --config $Config --target tk_sdk_layout_diagnostic --parallel 2
+    Check 'Offline diagnostic build'
+    $DiagnosticImports = & dumpbin /nologo /dependents $DiagnosticExe
+    Check 'Inspect diagnostic imports'
+    if (($DiagnosticImports -join [Environment]::NewLine) -match '(?i)\bUE4SS\.dll\b') {
+        throw 'Offline diagnostic imports UE4SS.dll; stopping before execution for review'
+    }
+    $DiagnosticOutput = & $DiagnosticExe
+    $DiagnosticExit = $LASTEXITCODE
+    $DiagnosticOutput
+    $Diagnostic = ($DiagnosticOutput -join [Environment]::NewLine) | ConvertFrom-Json
+    if ($Diagnostic.live_native_abi -ne 'NOT_VALIDATED' -or $Diagnostic.host_install_allowed -ne $false) { throw 'Unexpected diagnostic scope' }
+    if ($DiagnosticExit -ne 0) { throw 'Layout mismatch reported above. Do not install the host.' }
+    Write-Host 'Diagnostic complete. Run the strict build separately; no host compiled or installed.'
+    return
+}
 & cmake --build $Build --config $Config --target tk_sdk_native_report --parallel 2
 Check 'Generated SDK native layout build'
 $Imports = & dumpbin /nologo /dependents $ProbeExe

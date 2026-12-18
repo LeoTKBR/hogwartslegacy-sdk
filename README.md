@@ -71,3 +71,5 @@ Phase III: maintainer-reported 24 PASS, 0 FAIL, 2 SKIP and monitor 20/20. Phase 
 Phase IV-B: seven maintainer-reported captures, Rust/C++ replay and test script, experimental UE4SS host with optional F10 comparison. See [guide](tools/native_bridge/PHASE-IV-B.md). Native host compilation and execution remain pending.
 
 Phase IV-B: portable bridge passed on reported Windows environment (C++ 1/1, Rust 11/11, original game log consumed). Phase IV-C: [pinned native host build](tools/native_bridge/PHASE-IV-C.md), no auto-installation. Live game ABI remains pending.
+
+Phase IV-C: maintainer reports successful UE4SS compilation; six strict movement layout assertions failed. `-DiagnoseLayout` reports actual differences without authorizing host installation. See [diagnostics](tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation).

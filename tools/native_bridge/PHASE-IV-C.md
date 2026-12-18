@@ -62,3 +62,20 @@ Native host runtime, game object lifetimes and direct Rust transport are pending
 
 Upstream pinned README:
 https://github.com/UE4SS-RE/RE-UE4SS/blob/30afe5fff94a94c2313e220b2002059a080da9a0/README.md
+
+
+## Layout mismatch investigation
+
+Maintainer reported successful upstream UE4SS compilation/linkage with MSVC
+19.51 and exact submodules. The strict generated layout probe then rejected
+Movement.size and all five movement offsets (C2607); no native host build
+or live ABI validation occurred. Preserve the expected values and snapshots.
+
+    .\tools\native_bridge\build_native_host.ps1 -UE4SSSource $UE4SS -DiagnoseLayout
+
+This separate target reports the 18 expected/observed values and the inherited
+component size chain, including the RC wrapper size and first ActorComponent
+padding offset. It does not construct or access game objects. An observed
+mismatch still returns a failure and blocks host installation. The strict
+target retains all static_asserts; no diagnostic result authorizes native use.
+The header inheritance chain is a hypothesis to investigate, not a proven cause.

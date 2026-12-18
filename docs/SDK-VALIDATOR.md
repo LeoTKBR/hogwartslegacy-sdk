@@ -95,3 +95,7 @@ Maintainer screenshots: monitor run 1797550571-1 COMPLETE 20 samples, all five s
 ## Phase IV-C
 
 Maintainer Windows bridge: C++ 1/1, Rust 11/11, original UE4SS log run 1797550757-8 PASS. See [pinned native host build guide](../tools/native_bridge/PHASE-IV-C.md). Generated-header compilation and native DLL runtime are not yet validated.
+
+### IV-C native layout investigation
+
+Maintainer reports upstream UE4SS DLL built successfully, then strict movement layout assertions failed (size and five offsets). Use [diagnostic instructions](../tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation). Actual compiler values still required; do not relax strict assertions or change the SDK snapshot.

@@ -27,6 +27,12 @@ target_link_libraries(tk_sdk_probe PRIVATE UE4SS)
 add_executable(tk_sdk_native_report "${NATIVE_VALIDATOR}/report.cpp")
 target_compile_features(tk_sdk_native_report PRIVATE cxx_std_23)
 target_link_libraries(tk_sdk_native_report PRIVATE tk_sdk_probe)
+# Separate observation-only target. Never linked into strict probe or host.
+add_executable(tk_sdk_layout_diagnostic "${NATIVE_VALIDATOR}/probe.cpp" "${NATIVE_VALIDATOR}/diagnostic.cpp")
+target_include_directories(tk_sdk_layout_diagnostic PRIVATE "${SDK_ROOT}")
+target_compile_features(tk_sdk_layout_diagnostic PRIVATE cxx_std_23)
+target_compile_definitions(tk_sdk_layout_diagnostic PRIVATE RC_UE4SS_SDK_BUILD_STATIC TKSDK_LAYOUT_DIAGNOSTIC)
+target_link_libraries(tk_sdk_layout_diagnostic PRIVATE UE4SS)
 add_subdirectory(".." tk_host)
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tk-paths-$<CONFIG>.txt"
-  CONTENT "$<TARGET_FILE:tk_sdk_probe>\n$<TARGET_FILE:tk_sdk_native_report>\n$<TARGET_FILE:TKSDKNative>\n")
+  CONTENT "$<TARGET_FILE:tk_sdk_probe>\n$<TARGET_FILE:tk_sdk_native_report>\n$<TARGET_FILE:TKSDKNative>\n$<TARGET_FILE:tk_sdk_layout_diagnostic>\n")

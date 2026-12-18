@@ -9,6 +9,7 @@
 #include <UE4SS_SDK/Script/CoreUObject/Transform.hpp>
 
 using Movement = WSDK::UCharacterMovementComponent;
+#ifndef TKSDK_LAYOUT_DIAGNOSTIC
 // Values independently present in the 2206568 generated native/CXX headers.
 static_assert(sizeof(Movement) == 0xB30);
 static_assert(alignof(Movement) == 0x10);
@@ -29,6 +30,8 @@ static_assert(alignof(WSDK::FTransform) == 0x10);
 static_assert(offsetof(WSDK::FTransform, Rotation) == 0x0);
 static_assert(offsetof(WSDK::FTransform, Translation) == 0x10);
 static_assert(offsetof(WSDK::FTransform, Scale3D) == 0x20);
+
+#endif // strict assertions are retained for the production validation target
 
 extern "C" std::uint64_t tk_sdk_probe(std::uint32_t field) noexcept {
     switch (field) {
@@ -53,3 +56,27 @@ extern "C" std::uint64_t tk_sdk_probe(std::uint32_t field) noexcept {
         default: return UINT64_MAX;
     }
 }
+
+
+#ifdef TKSDK_LAYOUT_DIAGNOSTIC
+#include <UE4SS_SDK/Script/CoreUObject/Object.hpp>
+// Additional observations only. No object is constructed or dereferenced.
+extern "C" std::uint64_t tk_sdk_probe_base(std::uint32_t field) noexcept {
+    switch (field) {
+        case 0: return sizeof(RC::Unreal::UObject);
+        case 1: return alignof(RC::Unreal::UObject);
+        case 2: return sizeof(WSDK::UObject);
+        case 3: return alignof(WSDK::UObject);
+        case 4: return sizeof(WSDK::UActorComponent);
+        case 5: return alignof(WSDK::UActorComponent);
+        case 6: return sizeof(WSDK::UMovementComponent);
+        case 7: return alignof(WSDK::UMovementComponent);
+        case 8: return sizeof(WSDK::UNavMovementComponent);
+        case 9: return alignof(WSDK::UNavMovementComponent);
+        case 10: return sizeof(WSDK::UPawnMovementComponent);
+        case 11: return alignof(WSDK::UPawnMovementComponent);
+        case 12: return offsetof(WSDK::UActorComponent, padding_1);
+        default: return UINT64_MAX;
+    }
+}
+#endif

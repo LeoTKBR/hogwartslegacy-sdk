@@ -71,3 +71,5 @@ Fase III: mantenedor reportou 24 PASS, 0 FAIL, 2 SKIP e monitor 20/20. Fase IV: 
 Fase IV-B: sete capturas relatadas pelo mantenedor, replay Rust/C++ e script de testes, host UE4SS experimental com comparação opcional F10. Consulte [guia](tools/native_bridge/PHASE-IV-B.md). Compilação e execução do host nativo ainda pendentes.
 
 Fase IV-B: bridge portátil aprovado no Windows (C++ 1/1, Rust 11/11 e consumo do log real). Fase IV-C: [compilação do host nativo com UE4SS fixado](tools/native_bridge/PHASE-IV-C.md), sem instalação automática. ABI nativa em runtime pendente.
+
+Fase IV-C: compilação do UE4SS relatada como bem-sucedida; seis asserts do layout de movimento falharam. Modo `-DiagnoseLayout` mede divergências sem liberar a instalação do host. Veja [diagnóstico](tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation).
