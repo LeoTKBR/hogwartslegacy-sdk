@@ -4,7 +4,8 @@ param(
     [switch]$InitializeSubmodules,
     [switch]$PreflightOnly,
     [switch]$LayoutOnly,
-    [switch]$DiagnoseLayout
+    [switch]$DiagnoseLayout,
+    [switch]$CompareRoots
 )
 $ErrorActionPreference = 'Stop'
 $Pin = '30afe5fff94a94c2313e220b2002059a080da9a0'
@@ -55,8 +56,24 @@ Check 'Rust target listing'
 if ($Targets -notcontains 'x86_64-pc-windows-msvc') { throw 'Run: rustup target add x86_64-pc-windows-msvc' }
 Write-Host "PREFLIGHT PASS: exact source revision and submodule checks; not runtime ABI validation"
 if ($PreflightOnly) { return }
-& cmake -S $Workspace -B $Build -A x64 "-DUE4SS_SOURCE=$Source"
+$CompareFlag = if ($CompareRoots) { 'ON' } else { 'OFF' }
+& cmake -S $Workspace -B $Build -A x64 "-DUE4SS_SOURCE=$Source" "-DTKSDK_COMPARE_ROOTS=$CompareFlag"
 Check 'Configure pinned UE4SS workspace'
+if ($CompareRoots) {
+    & cmake --build $Build --config $Config --target tk_sdk_roots_original tk_sdk_roots_candidate --parallel 2
+    Check 'Offline root comparison compilation'
+    $Objects = @(Get-Content -LiteralPath (Join-Path $Build "tk-root-paths-$Config.txt"))
+    if ($Objects.Count -ne 2) { throw 'Unexpected root object manifest' }
+    $Reader = Join-Path $Root 'tools\native_validator\compare_root_objects.py'
+    $Report = Join-Path $Root ('build\sdk-audit\roots-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '.json')
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        & py -3 $Reader $Objects[0] $Objects[1] --report $Report
+    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+        & python $Reader $Objects[0] $Objects[1] --report $Report
+    } else { throw 'Python 3 required' }
+    Check 'Read comparative root evidence'
+    return
+}
 $PathFile = Join-Path $Build "tk-paths-$Config.txt"
 $Paths = @(Get-Content -LiteralPath $PathFile)
 if ($Paths.Count -ne 4) { throw 'Unexpected CMake artifact manifest' }

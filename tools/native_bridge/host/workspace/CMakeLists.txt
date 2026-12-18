@@ -54,6 +54,33 @@ target_include_directories(tk_sdk_layout_diagnostic BEFORE PRIVATE "${TKSDK_LAYO
 target_compile_features(tk_sdk_layout_diagnostic PRIVATE cxx_std_23)
 target_compile_definitions(tk_sdk_layout_diagnostic PRIVATE RC_UE4SS_SDK_BUILD_STATIC TKSDK_LAYOUT_DIAGNOSTIC)
 target_link_libraries(tk_sdk_layout_diagnostic PRIVATE UE4SS)
+# Trial overlay is separate from the two-header host overlay.
+option(TKSDK_COMPARE_ROOTS "Enable offline comparison of selected root families" OFF)
+if(TKSDK_COMPARE_ROOTS)
+  set(TRIAL_OVERLAY "${CMAKE_BINARY_DIR}/sdk-root-trial-overlay")
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${OVERLAY_GENERATOR}"
+    "${SDK_ROOT}" "${TRIAL_OVERLAY}" --trial-roots
+    RESULT_VARIABLE trial_result)
+  if(NOT trial_result EQUAL 0)
+    message(FATAL_ERROR "Trial root overlay generation failed")
+  endif()
+  foreach(mode IN ITEMS original candidate)
+    set(target "tk_sdk_roots_${mode}")
+    add_library(${target} OBJECT "${NATIVE_VALIDATOR}/root_comparison.cpp")
+    set_property(TARGET ${target} PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+    target_compile_options(${target} PRIVATE /GL-)
+    target_include_directories(${target} BEFORE PRIVATE "${SDK_ROOT}")
+    target_compile_features(${target} PRIVATE cxx_std_23)
+    target_compile_definitions(${target} PRIVATE RC_UE4SS_SDK_BUILD_STATIC)
+    target_link_libraries(${target} PRIVATE UE4SS)
+    if(mode STREQUAL "candidate")
+      target_include_directories(${target} BEFORE PRIVATE "${TRIAL_OVERLAY}")
+      target_compile_definitions(${target} PRIVATE TKSDK_TRIAL_OVERLAY)
+    endif()
+  endforeach()
+  file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tk-root-paths-$<CONFIG>.txt"
+    CONTENT "$<TARGET_OBJECTS:tk_sdk_roots_original>\n$<TARGET_OBJECTS:tk_sdk_roots_candidate>\n")
+endif()
 add_subdirectory(".." tk_host)
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tk-paths-$<CONFIG>.txt"
   CONTENT "$<TARGET_FILE:tk_sdk_probe>\n$<TARGET_FILE:tk_sdk_native_report>\n$<TARGET_FILE:TKSDKNative>\n$<TARGET_OBJECTS:tk_sdk_layout_diagnostic>\n")

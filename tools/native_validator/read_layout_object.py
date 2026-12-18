@@ -28,7 +28,7 @@ BASES = (
     ("ActorComponent.padding_1", 0x28),
 )
 
-def read_record(data: bytes) -> tuple[int, ...]:
+def read_record(data: bytes, begin=BEGIN, end=END) -> tuple[int, ...]:
     # Standard COFF and MSVC bigobj both use 40-byte section headers.
     if len(data) < 20:
         raise ValueError("Truncated COFF header")
@@ -56,13 +56,13 @@ def read_record(data: bytes) -> tuple[int, ...]:
         if size < RECORD.size or pointer < start+count*40 or pointer+size > len(data):
             raise ValueError("Invalid .tkdiag section")
         section = data[pointer:pointer+size]
-        pos = section.find(BEGIN)
+        pos = section.find(begin)
         if pos < 0 or pos+RECORD.size > len(section):
             raise ValueError("Missing compiler layout record")
         row = RECORD.unpack_from(section, pos)
-        if row[:3] != (BEGIN, 1, 31) or row[-1] != END:
+        if row[:3] != (begin, 1, 31) or row[-1] != end:
             raise ValueError("Invalid layout record schema or end marker")
-        if section.find(BEGIN, pos+1) != -1:
+        if section.find(begin, pos+1) != -1:
             raise ValueError("Duplicate layout record")
         found.append(row[3:-1])
     if len(found) != 1:

@@ -81,3 +81,5 @@ Phase IV-C: COFF diagnostics confirmed missing 0x28 UObject base in the movement
 Read-only structural audit: [guide](docs/SDK-AUDIT.md). Header inventory and metadata comparison, not ABI validation.
 
 Structural audit v2 handles packed headers, unresolved Blueprint names and aligned/unaligned size distinctions. Findings are candidates, not confirmed ABI failures.
+
+IV-C audit: `-CompareRoots` compares a sample of original headers against an isolated trial overlay via COFF; no installation approval.

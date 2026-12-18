@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT_OBJECT = Path("UE4SS_SDK/Script/CoreUObject/Object.hpp")
@@ -12,6 +13,16 @@ PATCHES = (
      "b652c1ff74e91d9c42fe33cdbe414a94381e5d2c"),
     (Path("UE4SS_SDK/Script/Engine/Actor.hpp"), "AActor",
      "2c118430944e2de0c3bfdcf05d44836554575169"),
+)
+# Trial-only families, never included in the default host overlay.
+TRIAL_PATCHES = PATCHES + (
+    (Path("UE4SS_SDK/Script/Engine/DataAsset.hpp"), "UDataAsset", "266a4efe65fc59f49e03cf91214bcb87ed3ae1cc"),
+    (Path("UE4SS_SDK/Script/Engine/AnimInstance.hpp"), "UAnimInstance", "e5ac3014ae2af1a23543e6dce27530804bcae2ea"),
+    (Path("UE4SS_SDK/Script/AIModule/BTNode.hpp"), "UBTNode", "45cc7aedd67a7307726af9ae474f86c1c08574d0"),
+    (Path("UE4SS_SDK/Script/AbleCore/AblAbility.hpp"), "UAblAbility", "4d95a8bfe809062a0c12702890d778458f88641c"),
+    (Path("UE4SS_SDK/Script/UMG/Visual.hpp"), "UVisual", "17c1cad77300ba32662e84d01a83ffa2823f499b"),
+    (Path("UE4SS_SDK/Script/Engine/BlueprintFunctionLibrary.hpp"), "UBlueprintFunctionLibrary", "12340fdba802a7747e01df5a01f4bf56447b3b60"),
+    (Path("UE4SS_SDK/Script/CameraStack/CameraStackSecondaryTargetGetter.hpp"), "UCameraStackSecondaryTargetGetter", "6e4bf038087408c59e8c25d9f023905cd9f33f9a"),
 )
 MAX_HEADER = 4 * 1024 * 1024
 
@@ -33,13 +44,12 @@ def verified_header(root: Path, relative: Path, expected: str) -> bytes:
     raise ValueError(f"Pinned header hash mismatch: {relative}")
 
 def corrected_header(data: bytes, name: str) -> bytes:
-    declaration = f"class RC_UE4SS_SDK_API {name} : public RC::Unreal::UObject".encode()
-    replacement = f"class RC_UE4SS_SDK_API {name} : public WSDK::UObject".encode()
-    if (data.count(declaration) != 1
+    pattern = rb"(?m)^([ \t]*class RC_UE4SS_SDK_API (?:alignas\([^)\r\n]*\) )?" + re.escape(name.encode()) + rb" : public )RC::Unreal::UObject(?=[ \t]*\r?$)"
+    if (len(re.findall(pattern, data)) != 1
             or b"// Super Size: 0x28" not in data
             or b"#include <UE4SS_SDK/Script/CoreUObject/Object.hpp>" not in data):
         raise ValueError(f"Unexpected generated declaration for {name}")
-    return data.replace(declaration, replacement, 1)
+    return re.sub(pattern, rb"\g<1>WSDK::UObject", data, count=1)
 
 def write_if_changed(path: Path, data: bytes) -> None:
     if path.is_file() and path.read_bytes() == data:
@@ -47,7 +57,7 @@ def write_if_changed(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
 
-def generate(source: Path, output: Path) -> dict:
+def generate(source: Path, output: Path, patches=PATCHES) -> dict:
     source = source.resolve(strict=True)
     output = output.resolve()
     if output.is_relative_to(source) or source.is_relative_to(output):
@@ -57,7 +67,7 @@ def generate(source: Path, output: Path) -> dict:
     if b"padding_1[0x28]" not in root or b"public RC::Unreal::UObject" not in root:
         raise ValueError("Unexpected generated UObject root")
     prepared = []
-    for relative, name, sha in PATCHES:
+    for relative, name, sha in patches:
         data = verified_header(source, relative, sha)
         fixed = corrected_header(data, name)
         dest = output / relative
@@ -80,9 +90,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk_source", type=Path)
     parser.add_argument("overlay_output", type=Path)
+    parser.add_argument("--trial-roots", action="store_true")
     args = parser.parse_args()
     try:
-        result = generate(args.sdk_source, args.overlay_output)
+        result = generate(args.sdk_source, args.overlay_output, TRIAL_PATCHES if args.trial_roots else PATCHES)
     except (OSError, ValueError) as e:
         parser.exit(1, f"Layout overlay rejected: {e}\n")
     print(json.dumps(result, separators=(",", ":")))
