@@ -79,3 +79,7 @@ padding offset. It does not construct or access game objects. An observed
 mismatch still returns a failure and blocks host installation. The strict
 target retains all static_asserts; no diagnostic result authorizes native use.
 The header inheritance chain is a hypothesis to investigate, not a proven cause.
+
+### Diagnostic isolation fix
+
+The maintainer's diagnostic executable compiled but imported UE4SS.dll and was correctly blocked before execution. The diagnostic now emits a fixed scalar record into the `.tkdiag` section of a normal x64 MSVC COFF object. Python 3 reads the section without linking or loading the object. `-DiagnoseLayout` still returns failure for mismatches. The strict probe archive also uses compiled objects without propagating UE4SS linker dependencies to the offline executable. All original checks remain unchanged. No DLL is installed.

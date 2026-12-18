@@ -60,16 +60,16 @@ Check 'Configure pinned UE4SS workspace'
 $PathFile = Join-Path $Build "tk-paths-$Config.txt"
 $Paths = @(Get-Content -LiteralPath $PathFile)
 if ($Paths.Count -ne 4) { throw 'Unexpected CMake artifact manifest' }
-$ProbeLib,$ProbeExe,$HostDll,$DiagnosticExe = $Paths
+$ProbeLib,$ProbeExe,$HostDll,$DiagnosticObject = $Paths
 if ($DiagnoseLayout) {
     & cmake --build $Build --config $Config --target tk_sdk_layout_diagnostic --parallel 2
     Check 'Offline diagnostic build'
-    $DiagnosticImports = & dumpbin /nologo /dependents $DiagnosticExe
-    Check 'Inspect diagnostic imports'
-    if (($DiagnosticImports -join [Environment]::NewLine) -match '(?i)\bUE4SS\.dll\b') {
-        throw 'Offline diagnostic imports UE4SS.dll; stopping before execution for review'
-    }
-    $DiagnosticOutput = & $DiagnosticExe
+    $Reader = Join-Path $Root 'tools\native_validator\read_layout_object.py'
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        $DiagnosticOutput = & py -3 $Reader $DiagnosticObject
+    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+        $DiagnosticOutput = & python $Reader $DiagnosticObject
+    } else { throw 'Python 3 is required for offline COFF layout extraction' }
     $DiagnosticExit = $LASTEXITCODE
     $DiagnosticOutput
     $Diagnostic = ($DiagnosticOutput -join [Environment]::NewLine) | ConvertFrom-Json

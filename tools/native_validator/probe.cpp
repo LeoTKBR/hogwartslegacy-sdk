@@ -33,7 +33,7 @@ static_assert(offsetof(WSDK::FTransform, Scale3D) == 0x20);
 
 #endif // strict assertions are retained for the production validation target
 
-extern "C" std::uint64_t tk_sdk_probe(std::uint32_t field) noexcept {
+static constexpr std::uint64_t observed_field(std::uint32_t field) noexcept {
     switch (field) {
         case 0: return sizeof(Movement);
         case 1: return alignof(Movement);
@@ -58,10 +58,12 @@ extern "C" std::uint64_t tk_sdk_probe(std::uint32_t field) noexcept {
 }
 
 
+extern "C" std::uint64_t tk_sdk_probe(std::uint32_t field) noexcept { return observed_field(field); }
+
 #ifdef TKSDK_LAYOUT_DIAGNOSTIC
 #include <UE4SS_SDK/Script/CoreUObject/Object.hpp>
 // Additional observations only. No object is constructed or dereferenced.
-extern "C" std::uint64_t tk_sdk_probe_base(std::uint32_t field) noexcept {
+static constexpr std::uint64_t observed_base(std::uint32_t field) noexcept {
     switch (field) {
         case 0: return sizeof(RC::Unreal::UObject);
         case 1: return alignof(RC::Unreal::UObject);
@@ -78,5 +80,28 @@ extern "C" std::uint64_t tk_sdk_probe_base(std::uint32_t field) noexcept {
         case 12: return offsetof(WSDK::UActorComponent, padding_1);
         default: return UINT64_MAX;
     }
+}
+
+// The diagnostic is read directly from the COFF object; never linked or loaded.
+// Fixed-size fields and compile-time initialization prevent runtime dependencies.
+struct TkLayoutRecord {
+    char begin[32];
+    std::uint64_t schema;
+    std::uint64_t count;
+    std::uint64_t values[31];
+    char end[32];
+};
+static_assert(offsetof(TkLayoutRecord, values)==48);
+static_assert(offsetof(TkLayoutRecord, end)==296);
+static_assert(sizeof(TkLayoutRecord)==328);
+static constexpr TkLayoutRecord make_layout_record() {
+    TkLayoutRecord r{"TKSDK_LAYOUT_2206568_BEGIN",1,31,{},"TKSDK_LAYOUT_2206568_END"};
+    for (std::uint32_t i=0;i<18;++i) r.values[i]=observed_field(i);
+    for (std::uint32_t i=0;i<13;++i) r.values[i+18]=observed_base(i);
+    return r;
+}
+#pragma section(".tkdiag", read)
+extern "C" {
+    __declspec(allocate(".tkdiag")) extern const TkLayoutRecord tk_sdk_layout_record = make_layout_record();
 }
 #endif

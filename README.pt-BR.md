@@ -73,3 +73,5 @@ Fase IV-B: sete capturas relatadas pelo mantenedor, replay Rust/C++ e script de 
 Fase IV-B: bridge portátil aprovado no Windows (C++ 1/1, Rust 11/11 e consumo do log real). Fase IV-C: [compilação do host nativo com UE4SS fixado](tools/native_bridge/PHASE-IV-C.md), sem instalação automática. ABI nativa em runtime pendente.
 
 Fase IV-C: compilação do UE4SS relatada como bem-sucedida; seis asserts do layout de movimento falharam. Modo `-DiagnoseLayout` mede divergências sem liberar a instalação do host. Veja [diagnóstico](tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation).
+
+Diagnóstico IV-C: leitura dos valores compilados diretamente do arquivo COFF, sem carregar UE4SS.dll. A validação estrita permanece bloqueante.

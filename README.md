@@ -73,3 +73,5 @@ Phase IV-B: seven maintainer-reported captures, Rust/C++ replay and test script,
 Phase IV-B: portable bridge passed on reported Windows environment (C++ 1/1, Rust 11/11, original game log consumed). Phase IV-C: [pinned native host build](tools/native_bridge/PHASE-IV-C.md), no auto-installation. Live game ABI remains pending.
 
 Phase IV-C: maintainer reports successful UE4SS compilation; six strict movement layout assertions failed. `-DiagnoseLayout` reports actual differences without authorizing host installation. See [diagnostics](tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation).
+
+IV-C diagnostic: compiled scalar values are read from the COFF object without loading UE4SS.dll. Strict validation remains blocking.
