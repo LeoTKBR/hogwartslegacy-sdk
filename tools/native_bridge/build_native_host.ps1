@@ -44,7 +44,9 @@ if ($Submodules.Count -eq 0 -or @($Submodules | Where-Object { $_ -match '^[-+U]
 }
 $Dirty = @(GitLines @('status','--porcelain','--untracked-files=no','--ignore-submodules=none'))
 if ($Dirty.Count -ne 0) { throw 'Tracked source/submodule changes detected. Use a clean pinned checkout.' }
-& git -C $Source submodule foreach --recursive 'test -z "$(git status --porcelain --untracked-files=no)"'
+# Avoid nested shell quotes: Windows PowerShell 5.1 strips them when invoking git.
+# Check both working tree and index, including recursively visited submodules.
+& git -C $Source submodule foreach --recursive 'git diff --quiet --ignore-submodules=untracked && git diff --cached --quiet --ignore-submodules=untracked'
 Check 'Clean nested submodules'
 if (-not (Test-Path -LiteralPath (Join-Path $Source 'UE4SS\include\Mod\CppUserModBase.hpp'))) { throw 'Missing UE4SS development headers' }
 $Targets = & rustup target list --installed

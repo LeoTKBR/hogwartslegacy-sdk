@@ -48,6 +48,10 @@ jobs:
             [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$tokens, [ref]$errors)
             if ($errors.Count -gt 0) { $errors | Out-Host; exit 1 }
           }
+      - name: Test submodule preflight in Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\tools\native_bridge\tests\test_submodule_preflight.ps1
       - name: Build and test Windows C++ and Rust
         if: runner.os == 'Windows'
         shell: pwsh
