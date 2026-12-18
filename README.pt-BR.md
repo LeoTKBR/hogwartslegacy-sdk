@@ -83,3 +83,5 @@ Auditoria estrutural somente leitura: [guia](docs/SDK-AUDIT.md). Inventário e c
 Auditoria estrutural v2: cobertura de headers com `#pragma pack`, nomes de Blueprint não resolvidos e distinção de tamanho alinhado/não alinhado. Contagens são candidatos, não falhas de ABI confirmadas.
 
 Auditoria IV-C: `-CompareRoots` compara uma amostra de headers originais com overlay experimental isolado via COFF; não libera instalação.
+
+Auditoria IV-C: `-CompareRootBatch` mede candidatos de herança em lotes isolados, confrontando os asserts originais, sem alterar o SDK nem instalar o host.

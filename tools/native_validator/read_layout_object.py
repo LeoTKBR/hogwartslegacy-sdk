@@ -28,7 +28,10 @@ BASES = (
     ("ActorComponent.padding_1", 0x28),
 )
 
-def read_record(data: bytes, begin=BEGIN, end=END) -> tuple[int, ...]:
+def read_record(data: bytes, begin=BEGIN, end=END, count_values=31) -> tuple[int, ...]:
+    if not 1 <= count_values <= 16384:
+        raise ValueError("Invalid layout observation count")
+    record = struct.Struct(f"<32sQQ{count_values}Q32s")
     # Standard COFF and MSVC bigobj both use 40-byte section headers.
     if len(data) < 20:
         raise ValueError("Truncated COFF header")
@@ -53,14 +56,14 @@ def read_record(data: bytes, begin=BEGIN, end=END) -> tuple[int, ...]:
         if data[offset:offset+8].rstrip(b"\0") != b".tkdiag":
             continue
         size, pointer = struct.unpack_from("<II", data, offset+16)
-        if size < RECORD.size or pointer < start+count*40 or pointer+size > len(data):
+        if size < record.size or pointer < start+count*40 or pointer+size > len(data):
             raise ValueError("Invalid .tkdiag section")
         section = data[pointer:pointer+size]
         pos = section.find(begin)
-        if pos < 0 or pos+RECORD.size > len(section):
+        if pos < 0 or pos+record.size > len(section):
             raise ValueError("Missing compiler layout record")
-        row = RECORD.unpack_from(section, pos)
-        if row[:3] != (begin, 1, 31) or row[-1] != end:
+        row = record.unpack_from(section, pos)
+        if row[:3] != (begin, 1, count_values) or row[-1] != end:
             raise ValueError("Invalid layout record schema or end marker")
         if section.find(begin, pos+1) != -1:
             raise ValueError("Duplicate layout record")

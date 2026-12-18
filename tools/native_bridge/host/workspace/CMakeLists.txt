@@ -81,6 +81,36 @@ if(TKSDK_COMPARE_ROOTS)
   file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tk-root-paths-$<CONFIG>.txt"
     CONTENT "$<TARGET_OBJECTS:tk_sdk_roots_original>\n$<TARGET_OBJECTS:tk_sdk_roots_candidate>\n")
 endif()
+# Bounded, opt-in root trial, separate from default host and sample overlay.
+option(TKSDK_COMPARE_BATCH "Enable offline root batch" OFF)
+if(TKSDK_COMPARE_BATCH)
+  set(TKSDK_BATCH_START 0 CACHE STRING "First root index")
+  set(TKSDK_BATCH_COUNT 8 CACHE STRING "Root count")
+  set(TKSDK_BATCH_AUDIT "" CACHE FILEPATH "Complete local schema-2 audit")
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${NATIVE_VALIDATOR}/root_batch.py"
+    prepare "${SDK_ROOT}/../../.." "${TKSDK_BATCH_AUDIT}" "${CMAKE_BINARY_DIR}/sdk-root-batches"
+    --start "${TKSDK_BATCH_START}" --count "${TKSDK_BATCH_COUNT}"
+    RESULT_VARIABLE batch_result OUTPUT_VARIABLE BATCH_DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT batch_result EQUAL 0)
+    message(FATAL_ERROR "Root batch preparation failed")
+  endif()
+  foreach(mode IN ITEMS original candidate)
+    set(target "tk_sdk_batch_${mode}")
+    add_library(${target} OBJECT "${BATCH_DIR}/batch.cpp")
+    set_property(TARGET ${target} PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+    target_compile_options(${target} PRIVATE /GL-)
+    target_include_directories(${target} BEFORE PRIVATE "${SDK_ROOT}")
+    target_compile_features(${target} PRIVATE cxx_std_23)
+    target_compile_definitions(${target} PRIVATE RC_UE4SS_SDK_BUILD_STATIC)
+    target_link_libraries(${target} PRIVATE UE4SS)
+    if(mode STREQUAL "candidate")
+      target_include_directories(${target} BEFORE PRIVATE "${BATCH_DIR}/overlay")
+      target_compile_definitions(${target} PRIVATE TKSDK_TRIAL_OVERLAY)
+    endif()
+  endforeach()
+  file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tk-batch-paths-$<CONFIG>.txt"
+    CONTENT "${BATCH_DIR}/plan.json\n$<TARGET_OBJECTS:tk_sdk_batch_original>\n$<TARGET_OBJECTS:tk_sdk_batch_candidate>\n")
+endif()
 add_subdirectory(".." tk_host)
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tk-paths-$<CONFIG>.txt"
   CONTENT "$<TARGET_FILE:tk_sdk_probe>\n$<TARGET_FILE:tk_sdk_native_report>\n$<TARGET_FILE:TKSDKNative>\n$<TARGET_OBJECTS:tk_sdk_layout_diagnostic>\n")

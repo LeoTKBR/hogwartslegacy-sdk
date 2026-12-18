@@ -83,3 +83,5 @@ Read-only structural audit: [guide](docs/SDK-AUDIT.md). Header inventory and met
 Structural audit v2 handles packed headers, unresolved Blueprint names and aligned/unaligned size distinctions. Findings are candidates, not confirmed ABI failures.
 
 IV-C audit: `-CompareRoots` compares a sample of original headers against an isolated trial overlay via COFF; no installation approval.
+
+IV-C audit: `-CompareRootBatch` measures isolated inheritance candidate batches against original assertions without changing the SDK or installing the host.

@@ -5,7 +5,10 @@ param(
     [switch]$PreflightOnly,
     [switch]$LayoutOnly,
     [switch]$DiagnoseLayout,
-    [switch]$CompareRoots
+    [switch]$CompareRoots,
+    [switch]$CompareRootBatch,
+    [ValidateRange(0,100000)][int]$RootBatchStart = 0,
+    [ValidateRange(1,16)][int]$RootBatchCount = 8
 )
 $ErrorActionPreference = 'Stop'
 $Pin = '30afe5fff94a94c2313e220b2002059a080da9a0'
@@ -56,9 +59,27 @@ Check 'Rust target listing'
 if ($Targets -notcontains 'x86_64-pc-windows-msvc') { throw 'Run: rustup target add x86_64-pc-windows-msvc' }
 Write-Host "PREFLIGHT PASS: exact source revision and submodule checks; not runtime ABI validation"
 if ($PreflightOnly) { return }
+if ($CompareRootBatch -and ($CompareRoots -or $DiagnoseLayout -or $LayoutOnly)) { throw 'Select one diagnostic mode' }
+$BatchFlag = if ($CompareRootBatch) { 'ON' } else { 'OFF' }
+$BatchAudit = Join-Path $Root 'build\sdk-audit\audit-2206568-v2.json'
 $CompareFlag = if ($CompareRoots) { 'ON' } else { 'OFF' }
-& cmake -S $Workspace -B $Build -A x64 "-DUE4SS_SOURCE=$Source" "-DTKSDK_COMPARE_ROOTS=$CompareFlag"
+& cmake -S $Workspace -B $Build -A x64 "-DUE4SS_SOURCE=$Source" "-DTKSDK_COMPARE_ROOTS=$CompareFlag" "-DTKSDK_COMPARE_BATCH=$BatchFlag" "-DTKSDK_BATCH_START=$RootBatchStart" "-DTKSDK_BATCH_COUNT=$RootBatchCount" "-DTKSDK_BATCH_AUDIT=$BatchAudit"
 Check 'Configure pinned UE4SS workspace'
+if ($CompareRootBatch) {
+    & cmake --build $Build --config $Config --target tk_sdk_batch_original tk_sdk_batch_candidate --parallel 1
+    Check 'Offline root batch compilation'
+    $Objects = @(Get-Content -LiteralPath (Join-Path $Build "tk-batch-paths-$Config.txt"))
+    if ($Objects.Count -ne 3) { throw 'Unexpected root batch object manifest' }
+    $Reader = Join-Path $Root 'tools\native_validator\root_batch.py'
+    $Report = Join-Path $Root ('build\sdk-audit\root-batch-' + $RootBatchStart + '-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '.json')
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        & py -3 $Reader compare $Objects[0] $Objects[1] $Objects[2] --report $Report
+    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+        & python $Reader compare $Objects[0] $Objects[1] $Objects[2] --report $Report
+    } else { throw 'Python 3 required' }
+    Check 'Read comparative root batch evidence'
+    return
+}
 if ($CompareRoots) {
     & cmake --build $Build --config $Config --target tk_sdk_roots_original tk_sdk_roots_candidate --parallel 2
     Check 'Offline root comparison compilation'

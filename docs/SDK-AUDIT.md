@@ -55,3 +55,11 @@ The maintainer's v2 report found 59,592 matching compared offsets, 1,130 candida
     .\tools\native_bridge\build_native_host.ps1 -UE4SSSource $UE4SS -CompareRoots
 
 Share the timestamped build/sdk-audit/roots-*.json or the first compiler error. The sample is not a full audit or authorization to expand the host overlay.
+
+## Bounded root batches
+
+Maintainer's first MSVC comparative sample compiled both objects: 21 original and 4 candidate header-reference mismatches (31 measurements). The remaining 2 RC wrapper observations are expected to remain distinct from game-object storage; the other 2 candidate sizes (168 and 520) match the original asserts rather than aligned header comments. This is evidence for the nine-root trial, not authorization for the complete SDK. To expand, use the existing local schema-2 audit:
+
+    .\tools\native_bridge\build_native_host.ps1 -UE4SSSource $UE4SS -CompareRootBatch -RootBatchStart 0 -RootBatchCount 8
+
+This excludes the nine previously sampled roots and orders remaining candidates by descendant count. Each batch verifies selected source bytes and original assertions against the manifest, builds a content-addressed isolated overlay, and compiles original/candidate COFF objects, comparing sizes, alignments and supported asserted offsets. Reports are timestamped under build/sdk-audit/root-batch-*.json. Use next_start for the next batch after review; compilation failure is a blocker, not an automatic pass. Reduce count to 1 to isolate a compiler error. No runtime or host installation is performed. This measures selected root types, not all descendants or function signatures. The default host overlay remains unchanged.
