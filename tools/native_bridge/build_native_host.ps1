@@ -1,0 +1,100 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory=$true)][string]$UE4SSSource,
+    [switch]$InitializeSubmodules,
+    [switch]$PreflightOnly,
+    [switch]$LayoutOnly
+)
+$ErrorActionPreference = 'Stop'
+$Pin = '30afe5fff94a94c2313e220b2002059a080da9a0'
+$Config = 'Game__Shipping__Win64'
+$Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Source = (Resolve-Path -LiteralPath $UE4SSSource).Path
+$Build = Join-Path $Root 'build\native-host'
+$Workspace = Join-Path $PSScriptRoot 'host\workspace'
+function Check([string]$Step) {
+    if ($LASTEXITCODE -ne 0) { throw "$Step failed (exit $LASTEXITCODE)" }
+}
+function GitLines([string[]]$Arguments) {
+    $Lines = & git -C $Source @Arguments
+    Check "git $($Arguments -join ' ')"
+    return $Lines
+}
+foreach ($Tool in @('git','cmake','cargo','rustup')) {
+    if (-not (Get-Command $Tool -ErrorAction SilentlyContinue)) { throw "Missing $Tool" }
+}
+if (-not $PreflightOnly) {
+    foreach ($Tool in @('cl','dumpbin')) {
+        if (-not (Get-Command $Tool -ErrorAction SilentlyContinue)) {
+            throw "Missing $Tool. Open Visual Studio Developer PowerShell (x64)."
+        }
+    }
+}
+$Top = (GitLines @('rev-parse','--show-toplevel')) -join ''
+if ((Resolve-Path -LiteralPath $Top).Path -ne $Source) { throw 'Use the root of the RE-UE4SS checkout' }
+$Head = (GitLines @('rev-parse','HEAD')) -join ''
+if ($Head -ne $Pin) { throw "Expected UE4SS $Pin; found $Head. Do not substitute another revision." }
+if ($InitializeSubmodules) {
+    & git -C $Source submodule update --init --recursive
+    Check 'UE4SS submodules (Epic-linked GitHub access and SSH may be required)'
+}
+$Submodules = @(GitLines @('submodule','status','--recursive'))
+if ($Submodules.Count -eq 0 -or @($Submodules | Where-Object { $_ -match '^[-+U]' }).Count -gt 0) {
+    throw 'Missing, mismatched or conflicted UE4SS submodule. Initialize exact dependencies before building.'
+}
+$Dirty = @(GitLines @('status','--porcelain','--untracked-files=no','--ignore-submodules=none'))
+if ($Dirty.Count -ne 0) { throw 'Tracked source/submodule changes detected. Use a clean pinned checkout.' }
+& git -C $Source submodule foreach --recursive 'test -z "$(git status --porcelain --untracked-files=no)"'
+Check 'Clean nested submodules'
+if (-not (Test-Path -LiteralPath (Join-Path $Source 'UE4SS\include\Mod\CppUserModBase.hpp'))) { throw 'Missing UE4SS development headers' }
+$Targets = & rustup target list --installed
+Check 'Rust target listing'
+if ($Targets -notcontains 'x86_64-pc-windows-msvc') { throw 'Run: rustup target add x86_64-pc-windows-msvc' }
+Write-Host "PREFLIGHT PASS: exact source revision and submodule checks; not runtime ABI validation"
+if ($PreflightOnly) { return }
+& cmake -S $Workspace -B $Build -A x64 "-DUE4SS_SOURCE=$Source"
+Check 'Configure pinned UE4SS workspace'
+$PathFile = Join-Path $Build "tk-paths-$Config.txt"
+$Paths = @(Get-Content -LiteralPath $PathFile)
+if ($Paths.Count -ne 3) { throw 'Unexpected CMake artifact manifest' }
+$ProbeLib,$ProbeExe,$HostDll = $Paths
+& cmake --build $Build --config $Config --target tk_sdk_native_report --parallel 2
+Check 'Generated SDK native layout build'
+$Imports = & dumpbin /nologo /dependents $ProbeExe
+Check 'Inspect layout probe imports'
+if (($Imports -join [Environment]::NewLine) -match '(?i)\bUE4SS\.dll\b') {
+    throw 'Offline probe imports UE4SS.dll; stopping before execution for review'
+}
+$LayoutJson = & $ProbeExe
+Check 'Offline C++ layout probe'
+$Layout = ($LayoutJson -join [Environment]::NewLine) | ConvertFrom-Json
+if ($Layout.status -ne 'PASS' -or $Layout.live_abi -ne 'NOT_VALIDATED' -or $Layout.build -ne '2206568') { throw 'Unexpected C++ layout report' }
+$PreviousLib = $env:TKSDK_NATIVE_LIB_DIR
+try {
+    $env:TKSDK_NATIVE_LIB_DIR = Split-Path -Parent $ProbeLib
+    $RustJson = & cargo run --quiet --manifest-path (Join-Path $Root 'tools\native_validator\rust\Cargo.toml') --target x86_64-pc-windows-msvc
+    Check 'Rust generated layout probe'
+    $Rust = ($RustJson -join [Environment]::NewLine) | ConvertFrom-Json
+    if ($Rust.status -ne 'PASS' -or $Rust.live_abi -ne 'NOT_VALIDATED' -or $Rust.build -ne '2206568') { throw 'Unexpected Rust layout report' }
+} finally { $env:TKSDK_NATIVE_LIB_DIR = $PreviousLib }
+$LayoutJson
+$RustJson
+if ($LayoutOnly) { return }
+& cmake --build $Build --config $Config --target TKSDKNative --parallel 2
+Check 'Link experimental native host'
+$Exports = & dumpbin /nologo /exports $HostDll
+Check 'Inspect host exports'
+if (($Exports -join [Environment]::NewLine) -notmatch '\bstart_mod\b' -or ($Exports -join [Environment]::NewLine) -notmatch '\buninstall_mod\b') {
+    throw 'Required UE4SS mod exports missing'
+}
+$Dll = Get-Item -LiteralPath $HostDll
+[ordered]@{
+    status='PASS'
+    scope='offline native layout and experimental host compilation/linkage only'
+    build='2206568'
+    ue4ss_source_commit=$Pin
+    dll=$Dll.FullName
+    dll_sha256=(Get-FileHash -LiteralPath $Dll.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    live_native_abi='NOT_VALIDATED'
+    installed=$false
+} | ConvertTo-Json -Compress
