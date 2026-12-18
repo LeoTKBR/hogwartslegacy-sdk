@@ -19,8 +19,24 @@ if(NOT TARGET UE4SS)
 endif()
 set(NATIVE_VALIDATOR "${CMAKE_CURRENT_LIST_DIR}/../../../native_validator")
 set(SDK_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../SDK/2206568/ue4ss/UE4SS_SDK/src")
+# Candidate overlay, generated outside SDK/ from pinned immutable headers.
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+set(TKSDK_LAYOUT_OVERLAY "${CMAKE_BINARY_DIR}/sdk-layout-overlay")
+set(OVERLAY_GENERATOR "${NATIVE_VALIDATOR}/create_layout_overlay.py")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${OVERLAY_GENERATOR}"
+  "${SDK_ROOT}/UE4SS_SDK/Script/CoreUObject/Object.hpp"
+  "${SDK_ROOT}/UE4SS_SDK/Script/Engine/ActorComponent.hpp"
+  "${SDK_ROOT}/UE4SS_SDK/Script/Engine/Actor.hpp")
+execute_process(COMMAND "${Python3_EXECUTABLE}" "${OVERLAY_GENERATOR}"
+  "${SDK_ROOT}" "${TKSDK_LAYOUT_OVERLAY}"
+  RESULT_VARIABLE overlay_result OUTPUT_VARIABLE overlay_report)
+if(NOT overlay_result EQUAL 0)
+  message(FATAL_ERROR "SDK layout overlay generation failed: ${overlay_result}")
+endif()
+message(STATUS "SDK candidate layout overlay: ${overlay_report}")
 add_library(tk_sdk_probe_objects OBJECT "${NATIVE_VALIDATOR}/probe.cpp")
-target_include_directories(tk_sdk_probe_objects PRIVATE "${SDK_ROOT}")
+target_include_directories(tk_sdk_probe_objects BEFORE PRIVATE "${TKSDK_LAYOUT_OVERLAY}" "${SDK_ROOT}")
 target_compile_features(tk_sdk_probe_objects PRIVATE cxx_std_23)
 target_compile_definitions(tk_sdk_probe_objects PRIVATE RC_UE4SS_SDK_BUILD_STATIC)
 target_link_libraries(tk_sdk_probe_objects PRIVATE UE4SS)
@@ -34,7 +50,7 @@ add_library(tk_sdk_layout_diagnostic OBJECT "${NATIVE_VALIDATOR}/probe.cpp")
 # A normal COFF object, not an LTCG intermediate. No diagnostic executable/link.
 set_property(TARGET tk_sdk_layout_diagnostic PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
 target_compile_options(tk_sdk_layout_diagnostic PRIVATE /GL-)
-target_include_directories(tk_sdk_layout_diagnostic PRIVATE "${SDK_ROOT}")
+target_include_directories(tk_sdk_layout_diagnostic BEFORE PRIVATE "${TKSDK_LAYOUT_OVERLAY}" "${SDK_ROOT}")
 target_compile_features(tk_sdk_layout_diagnostic PRIVATE cxx_std_23)
 target_compile_definitions(tk_sdk_layout_diagnostic PRIVATE RC_UE4SS_SDK_BUILD_STATIC TKSDK_LAYOUT_DIAGNOSTIC)
 target_link_libraries(tk_sdk_layout_diagnostic PRIVATE UE4SS)

@@ -75,3 +75,5 @@ Phase IV-B: portable bridge passed on reported Windows environment (C++ 1/1, Rus
 Phase IV-C: maintainer reports successful UE4SS compilation; six strict movement layout assertions failed. `-DiagnoseLayout` reports actual differences without authorizing host installation. See [diagnostics](tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation).
 
 IV-C diagnostic: compiled scalar values are read from the COFF object without loading UE4SS.dll. Strict validation remains blocking.
+
+Phase IV-C: COFF diagnostics confirmed missing 0x28 UObject base in the movement chain. A two-header candidate overlay is generated outside the snapshot; MSVC verification and live ABI remain pending.

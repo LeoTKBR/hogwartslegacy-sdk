@@ -101,3 +101,5 @@ Maintainer Windows bridge: C++ 1/1, Rust 11/11, original UE4SS log run 179755075
 Maintainer reports upstream UE4SS DLL built successfully, then strict movement layout assertions failed (size and five offsets). Use [diagnostic instructions](../tools/native_bridge/PHASE-IV-C.md#layout-mismatch-investigation). Actual compiler values still required; do not relax strict assertions or change the SDK snapshot.
 
 The IV-C diagnostic now reads a compiler-emitted COFF section without linking or executing a UE4SS-dependent binary. Python 3 is required; strict layout assertions are unchanged.
+
+Maintainer COFF evidence identified the missing 0x28 UObject base in the generated ActorComponent hierarchy. The IV-C workspace now generates a two-header pinned candidate overlay (ActorComponent and Actor) outside SDK/; original offsets and all strict checks remain in place. Re-run offline diagnostics to validate the correction.

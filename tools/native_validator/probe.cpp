@@ -11,6 +11,11 @@
 using Movement = WSDK::UCharacterMovementComponent;
 #ifndef TKSDK_LAYOUT_DIAGNOSTIC
 // Values independently present in the 2206568 generated native/CXX headers.
+static_assert(sizeof(WSDK::UActorComponent)==0xD0, "ActorComponent layout mismatch");
+static_assert(offsetof(WSDK::UActorComponent,padding_1)==0x28, "ActorComponent base offset mismatch");
+static_assert(sizeof(WSDK::UMovementComponent)==0x110, "MovementComponent layout mismatch");
+static_assert(sizeof(WSDK::UNavMovementComponent)==0x150, "NavMovementComponent layout mismatch");
+static_assert(sizeof(WSDK::UPawnMovementComponent)==0x158, "PawnMovementComponent layout mismatch");
 static_assert(sizeof(Movement) == 0xB30);
 static_assert(alignof(Movement) == 0x10);
 static_assert(offsetof(Movement, MaxWalkSpeed) == 0x1AC);

@@ -8,6 +8,14 @@ static_assert(sizeof(WSDK::FVector)==12 && alignof(WSDK::FVector)==4);
 static_assert(offsetof(WSDK::FTransform,Rotation)==0);
 static_assert(offsetof(WSDK::FTransform,Translation)==16);
 static_assert(offsetof(WSDK::FTransform,Scale3D)==32);
+// Separate host hierarchy gate; expected values are original generated comments.
+// Never treat the movement/math checks alone as approval for player wrappers.
+static_assert(sizeof(WSDK::AActor)==0x248, "AActor layout mismatch");
+static_assert(sizeof(WSDK::APawn)==0x2A8, "APawn layout mismatch");
+static_assert(sizeof(WSDK::ACharacter)==0x4E0, "ACharacter layout mismatch");
+static_assert(sizeof(WSDK::ABase_Character)==0x1750, "ABase_Character layout mismatch");
+static_assert(sizeof(WSDK::ABiped_Character)==0x1B70, "ABiped_Character layout mismatch");
+static_assert(sizeof(WSDK::ABiped_Player)==0x3F60, "ABiped_Player layout mismatch");
 namespace tk::hl {
 uint32_t capture_player(WSDK::ABiped_Player& player,uint64_t sequence,TkSnapshotV1& out) noexcept {
     try {
