@@ -79,3 +79,5 @@ Diagnóstico IV-C: leitura dos valores compilados diretamente do arquivo COFF, s
 Fase IV-C: diagnóstico COFF confirmou ausência da base UObject de 0x28 bytes na cadeia de movimento. Overlay candidato de dois headers gerado fora do snapshot; validação MSVC e ABI em runtime ainda pendentes.
 
 Auditoria estrutural somente leitura: [guia](docs/SDK-AUDIT.md). Inventário e comparação de metadados dos headers; não equivale a validação de ABI.
+
+Auditoria estrutural v2: cobertura de headers com `#pragma pack`, nomes de Blueprint não resolvidos e distinção de tamanho alinhado/não alinhado. Contagens são candidatos, não falhas de ABI confirmadas.

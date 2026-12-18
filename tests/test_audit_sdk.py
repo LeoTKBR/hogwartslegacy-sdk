@@ -52,3 +52,24 @@ class AuditTests(unittest.TestCase):
             (root/audit.ASSERTS).write_text("corrupt")
             with self.assertRaises(ValueError):
                 audit.audit(root)
+
+    def test_packed_native_header(self):
+        source = native("UAnimInstance","RC::Unreal::UObject",40,704)
+        source = source.replace("    class RC_", "    #pragma pack(push, 0x1)\n    class RC_")
+        rows = list(audit.native_types(source,"packed.hpp"))
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["name"],"UAnimInstance")
+        self.assertEqual(rows[0]["super_size"],40)
+
+    def test_unsanitized_blueprint_names_do_not_replace_other_properties(self):
+        source = """class AExample : public AActor
+{
+    class USpotLightComponent* Fill; // 0x278 (size: 0x8)
+    float Light Temperature Fill; // 0x2E8 (size: 0x4)
+    TArray<class UObject*> Items; // 0x300 (size: 0x10)
+}; // Size: 0x320
+"""
+        row = list(audit.cxx_types(source,"example.hpp"))[0]
+        self.assertEqual(row["fields"]["Fill"],(0x278,8))
+        self.assertEqual(row["fields"]["Items"],(0x300,16))
+        self.assertEqual(len(row["unresolved_fields"]),1)

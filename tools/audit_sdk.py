@@ -21,7 +21,7 @@ LIMIT = 32 * 1024 * 1024
 MAX_FINDINGS = 200000
 HEX = r"0x[0-9a-fA-F]+"
 IDENT = r"[A-Za-z_]\w*"
-META = re.compile(r"// Super Size:\s*("+HEX+r")\s*\n\s*// Size:\s*("+HEX+r")\s*\(unaligned:\s*("+HEX+r"), alignment:\s*("+HEX+r")\)\s*\n\s*(?:class|struct)\s+(?:RC_UE4SS_SDK_API\s+)?(?:alignas\([^)]*\)\s+)?("+IDENT+r")(?:\s*:\s*([^\n{]+))?\s*\n\s*\{")
+META = re.compile(r"// Super Size:\s*("+HEX+r")\s*\n\s*// Size:\s*("+HEX+r")\s*\(unaligned:\s*("+HEX+r"), alignment:\s*("+HEX+r")\)\s*\n\s*(?:#pragma[ \t]+pack\([^\n]*\)[ \t]*\n\s*)*(?:class|struct)\s+(?:RC_UE4SS_SDK_API\s+)?(?:alignas\([^)]*\)\s+)?("+IDENT+r")(?:\s*:\s*([^\n{]+))?\s*\n\s*\{")
 CDECL = re.compile(r"^(?:class|struct)\s+("+IDENT+r")(?:\s*:\s*([^\n{]+))?\s*$", re.M)
 CEND = re.compile(r"^};\s*// Size:\s*("+HEX+r")", re.M)
 CFLD = re.compile(r"^\s*(.+?);\s*//\s*("+HEX+r")\s*\(size:\s*("+HEX+r")\)", re.M)
@@ -63,17 +63,40 @@ def native_types(text, path):
                    unaligned=value(m[3]),alignment=value(m[4]),base=base_name(m[6]),
                    base_raw=m[6],fields=fields)
 
+def cxx_member_name(decl):
+    # CXXHeaderDump can emit unsanitized Blueprint names containing spaces.
+    # Do not mistake the final word of such a name for another real property.
+    # Accept common generated type spellings; unsupported spellings stay unresolved.
+    decl = re.sub(r"\s*:\s*\d+\s*$", "", decl.strip())
+    decl = re.sub(r"(?:\s*\[[^]]+\])+\s*$", "", decl)
+    match = re.fullmatch(
+        r"(?:(?:class|struct|enum|const|volatile|unsigned|signed)\s+)*"
+        r"[\w:]+(?:<.*>)?(?:\s*[*&])*\s*("+IDENT+r")", decl)
+    # Require a boundary between the type and name (avoid splitting a lone word).
+    if match and (decl[match.start(1)-1:match.start(1)] in (" ", "\t", "*", "&")):
+        return match[1]
+    return None
+
 def cxx_types(text, path):
     for m in CDECL.finditer(text):
         end = CEND.search(text,m.end())
         if end is None or CDECL.search(text,m.end(),end.start()) is not None:
             continue
         fields = {}
+        unresolved = []
+        duplicates = set()
         for f in CFLD.finditer(text,m.end(),end.start()):
-            name = member_name(f[1])
-            if name and not name.startswith("padding_"):
+            name = cxx_member_name(f[1])
+            if name is None:
+                unresolved.append(dict(declaration=f[1].strip(), offset=value(f[2]), width=value(f[3])))
+            elif not name.startswith("padding_"):
+                if name in fields:
+                    duplicates.add(name)
                 fields[name] = (value(f[2]),value(f[3]))
-        yield dict(name=m[1],path=path,size=value(end[1]),base=base_name(m[2]),fields=fields)
+        for name in duplicates:
+            fields.pop(name, None)
+        yield dict(name=m[1],path=path,size=value(end[1]),base=base_name(m[2]),fields=fields,
+                   unresolved_fields=unresolved,duplicate_fields=sorted(duplicates))
 
 def read_checked(root, name, entry):
     p = manifest_path(root,name)
@@ -115,6 +138,10 @@ def audit(root):
                 stats["cxx_headers_without_parsed_type"] += 1
             for row in rows:
                 cxx[row["name"]].append(row)
+                for field in row["unresolved_fields"]:
+                    add("cxx_property_declaration_unresolved",type=row["name"],path=name,**field)
+                for field in row["duplicate_fields"]:
+                    add("cxx_property_name_ambiguous",type=row["name"],path=name,field=field)
             continue
         stats["native_headers"] += 1
         if name == ASSERTS:
@@ -152,14 +179,21 @@ def audit(root):
                 base = unique.get(n["base"].split("::")[-1])
                 if base is None:
                     add("unresolved_or_ambiguous_generated_base",type=name,path=n["path"],base=n["base"])
-                elif base["size"] != n["super_size"]:
+                elif n["super_size"] not in (base["size"],base["unaligned"]):
                     add("base_size_metadata_difference",type=name,path=n["path"],base=n["base"],base_size=base["size"],declared_super_size=n["super_size"],base_unaligned=base["unaligned"])
             elif n["base_raw"] and not n["base"]:
                 add("unparsed_base_declaration",type=name,path=n["path"],declaration=n["base_raw"])
             for field, offset in n["fields"].items():
                 stats["native_property_offsets"] += 1
-                if offset >= n["size"] or offset < n["super_size"]:
-                    add("property_outside_declared_own_range",type=name,path=n["path"],field=field,offset=offset)
+                if offset >= n["size"]:
+                    add("property_offset_outside_total_size",type=name,path=n["path"],field=field,offset=offset,size=n["size"])
+                elif offset < n["super_size"]:
+                    b = n["base"]
+                    base = unique.get(b.split("::")[-1]) if b and b.startswith("WSDK::") else None
+                    if base and base["unaligned"] <= offset < base["size"]:
+                        stats["possible_base_tail_padding_reuse"] += 1
+                    else:
+                        add("property_before_declared_super_size",type=name,path=n["path"],field=field,offset=offset,declared_super_size=n["super_size"])
             if len(rows)!=1:
                 continue
             key = "WSDK::"+name
@@ -183,7 +217,10 @@ def audit(root):
             d = candidates[0]
             stats["uniquely_cross_matched_types"] += 1
             if n["size"]!=d["size"]:
-                add("native_cxx_size_difference",type=name,path=n["path"],cxx_path=d["path"],native=n["size"],cxx=d["size"])
+                if n["unaligned"]==d["size"]:
+                    stats["cxx_size_matches_native_unaligned"] += 1
+                else:
+                    add("native_cxx_size_difference",type=name,path=n["path"],cxx_path=d["path"],native=n["size"],native_unaligned=n["unaligned"],cxx=d["size"])
             for field,(offset,width) in d["fields"].items():
                 if offset+width > d["size"]:
                     add("cxx_property_range_exceeds_declared_size",type=name,path=d["path"],field=field,offset=offset,width=width)
@@ -221,7 +258,7 @@ def audit(root):
                  for path,n in sorted(roots.items())]
     stats["direct_rc_uobject_base_candidates"] = len(root_rows)
     stats["potentially_affected_unique_types_including_roots"] = len({v for a in affected.values() for v in a})
-    return dict(schema=1,build=manifest.get("game_build_label"),scope="static generated-header metadata audit",
+    return dict(schema=2,build=manifest.get("game_build_label"),scope="static generated-header metadata audit",
                 status="FINDINGS" if kinds else "NO_FINDINGS_IN_PARSED_SCOPE",
                 live_abi="NOT_VALIDATED",compiler_layout="NOT_VALIDATED",
                 coverage_limitations=[

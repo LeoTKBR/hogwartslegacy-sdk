@@ -43,3 +43,7 @@ differences, or unsupported syntax rather than absent game data.
 
 The initial two-header overlay remains experimental and is not a general SDK
 fix. Never change a snapshot or relax strict checks to force agreement.
+
+## Report schema 2 — parser coverage corrections
+
+The first maintainer report verified 22,147 files and scanned 22,142 headers. It identified 1,126 direct root candidates and 10,749 potentially affected names, not compiler-confirmed defects. Review of exact headers found that packed declarations (e.g. UAnimInstance) were missed, CXX unsanitized Blueprint property names caused the three reported offset differences, and CR_Biped illustrates CXX unaligned size versus native aligned size. Schema 2 handles pack directives, preserves unresolved property declarations instead of guessing, and separates unaligned size agreement and possible tail-padding reuse from other findings. Counts from schema 1 are not final. Re-run into a new file; the original report remains evidence. No new inheritance overlay changes are authorized by this text audit.
