@@ -1,0 +1,45 @@
+# SDK structural audit / Auditoria estrutural
+
+The local COFF diagnostic for build 2206568 measured RC::Unreal::UObject as
+1 byte and WSDK::UObject as 40 bytes. ActorComponent and its movement descendants
+were missing 40 bytes in their compiled property offsets. This is evidence of
+a generated C++ inheritance problem, not proof of missing game content.
+
+## Stage 1 — read-only inventory and metadata audit
+
+From the repository root, with Python 3.10+:
+
+    py -3 tools/verify_snapshot.py SDK/2206568
+    py -3 tools/audit_sdk.py --snapshot SDK/2206568 --report build/sdk-audit/audit-2206568.json
+
+The second command checks the manifest hashes of all listed CXX and native
+.hpp headers, then scans recognized type declarations, size/alignment metadata,
+base-size relationships, native assertions, and uniquely matched CXX/native
+property offsets. It inventories direct RC UObject base candidates and their
+unambiguous generated descendants. It reports unmatched type/property names
+and wrapper marker counts. Findings are candidates for review, not necessarily
+defects. It uses no game process, native DLL, downloads or edits to snapshots.
+Reports are exclusive-create; choose a new report name for another run.
+
+Share the console summary and JSON report. FINDINGS is expected; successful
+execution is not a layout PASS. A nonzero exit indicates an execution/integrity
+failure. The report includes parser coverage and bounded findings.
+The JMAP and other non-header artifacts are handled by verify_snapshot.py,
+not the structural scanner. Unmatched names may represent aliases, generator
+differences, or unsupported syntax rather than absent game data.
+
+## Remaining stages
+
+1. Review root candidates, uncertain matches and metadata differences.
+2. Plan bounded compiler probes for representative branches and eventually
+   all supported generated types, recording actual sizes/alignments/offsets.
+   Keep original and candidate overlay results separate.
+3. Audit property widths, overlapping storage (including bitfields), function
+   parameter/return layouts and reflected function coverage; do not infer
+   signatures from names or wrapper counts.
+4. Verify critical runtime structures against the pinned executable and
+   UE4SS revision using read-only tests. Do not authorize host installation
+   from this textual audit alone.
+
+The initial two-header overlay remains experimental and is not a general SDK
+fix. Never change a snapshot or relax strict checks to force agreement.

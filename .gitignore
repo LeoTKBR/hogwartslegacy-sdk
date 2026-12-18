@@ -16,3 +16,4 @@ games.ini.bak
 /tools/native_bridge/rust/target/
 /build/native-bridge/
 /build/native-host/
+/build/sdk-audit/
